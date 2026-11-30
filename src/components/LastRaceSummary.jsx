@@ -1,5 +1,5 @@
 // src/components/LastRaceSummary.jsx
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Zap, Gauge, ArrowUpRight, Award, ChevronRight } from "lucide-react";
@@ -281,6 +281,66 @@ export const LastRaceSummary = ({
     };
   }, [driversWithPositions, rawPositions, podium, fastestLapStat]);
 
+  const [templateKey, setTemplateKey] = useState("brief");
+
+  const summaryTemplates = useMemo(() => {
+    const p1 = podium[0];
+    const p2 = podium[1];
+    const p3 = podium[2];
+    const gpName = event?.meeting_name || "the Grand Prix";
+    const circuit = event?.circuit_short_name || event?.location || "the circuit";
+
+    const p1Name = p1?.full_name || p1?.name_acronym || "The race winner";
+    const p1Team = p1?.team_name || "their team";
+    const p2Name = p2?.full_name || p2?.name_acronym || "P2";
+    const p3Name = p3?.full_name || p3?.name_acronym || "P3";
+
+    const flName = fastestLapStat?.driver?.full_name || fastestLapStat?.driver?.name_acronym;
+    const flTime = fastestLapStat?.value;
+    const spdName = topSpeedStat?.driver?.full_name || topSpeedStat?.driver?.name_acronym;
+    const spdVal = topSpeedStat?.value;
+    const ovName = mostOvertakesStat?.driver?.full_name || mostOvertakesStat?.driver?.name_acronym;
+    const ovVal = mostOvertakesStat?.value;
+    const dotdName = dotdStat?.driver?.full_name || dotdStat?.driver?.name_acronym;
+    const dotdSub = dotdStat?.subValue;
+
+    if (!p1) {
+      return {
+        brief: `Classification and telemetry for ${gpName} at ${circuit} are syncing.`,
+        pace: `Lap times and speed trap records for ${gpName} will appear once telemetry loads.`,
+        headlines: `${gpName} weekend summary is updating.`,
+      };
+    }
+
+    const brief = `${p1Name} (${p1Team}) claimed victory at ${gpName}, leading ${p2Name} and ${p3Name} onto the podium at ${circuit}.${
+      dotdName ? ` ${dotdName} earned Driver of the Day honors (${dotdSub}).` : ""
+    }${flName && flTime ? ` ${flName} clocked the fastest lap at ${flTime}.` : ""}`;
+
+    const pace = `${
+      flName && flTime
+        ? `${flName} set the benchmark race pace with a ${flTime} fastest lap.`
+        : `${p1Name} controlled the pace at the front for ${p1Team}.`
+    }${
+      spdName && spdVal
+        ? ` ${spdName} topped the speed trap at ${spdVal}.`
+        : ""
+    }${
+      ovName && ovVal && ovVal !== "P1"
+        ? ` In the pack, ${ovName} led the charge with ${ovVal} (${mostOvertakesStat?.subValue?.toLowerCase()}).`
+        : ""
+    }`;
+
+    const headlines = `${p1Team} celebrate at ${circuit} as ${p1Name} takes P1 ahead of ${p2Name} and ${p3Name}.${
+      flName === p1Name && flTime
+        ? ` A dominant outing capped by the ${flTime} fastest lap.`
+        : dotdName && dotdName !== p1Name
+          ? ` Meanwhile, ${dotdName} stole the spotlight with a standout ${dotdSub?.toLowerCase()} drive.`
+          : ""
+    }`;
+
+    return { brief, pace, headlines };
+  }, [event, podium, fastestLapStat, topSpeedStat, mostOvertakesStat, dotdStat]);
+
   if (!event) return null;
 
   return (
@@ -299,6 +359,33 @@ export const LastRaceSummary = ({
             <ChevronRight size={14} />
           </Link>
         )}
+      </div>
+
+      {/* Multi-Template Race Recap */}
+      <div className="p-4 rounded-xl bg-white/[0.03] space-y-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { key: "brief", label: "Race Brief" },
+            { key: "pace", label: "Pace & Speed" },
+            { key: "headlines", label: "Headlines" },
+          ].map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTemplateKey(t.key)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                templateKey === t.key
+                  ? "bg-white text-black"
+                  : "bg-white/[0.04] text-zinc-400 hover:text-white"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-zinc-200 leading-relaxed">
+          {summaryTemplates[templateKey]}
+        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.15fr] gap-6 items-end">

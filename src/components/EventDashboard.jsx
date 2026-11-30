@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 
 import LeafletTrackMap from "./Maps/LeafletTrackMap";
-import PodiumPredictionCard from "./Predictions/PodiumPredictionCard";
 import LastRaceSummary from "./LastRaceSummary";
 import LiveSessionBanner from "./ui/LiveSessionBanner";
 import { matchCircuitByEvent } from "../common/maps/circuitGeoJson";
@@ -100,27 +99,32 @@ export const EventDashboard = ({ eventsData = [], year }) => {
   const { data: driverStandings = [] } = useDriverStandings(year);
   const topDrivers = useMemo(() => driverStandings.slice(0, 5), [driverStandings]);
 
-  const { data: sessionDrivers = [] } = useDriverRegistry(
-    year,
-    latestCompletedEvent?.meeting_key
-  );
   const { data: positionsData = [] } = usePositions(
     latestCompletedEvent?.meeting_key,
-    null
+    null,
+    null,
+    { year }
   );
 
   const latestSession = useMemo(
-    () => getLatestSessionFromPositions(positionsData),
-    [positionsData]
+    () => getLatestSessionFromPositions(positionsData, latestCompletedEvent?.meeting_key),
+    [positionsData, latestCompletedEvent?.meeting_key]
+  );
+  const latestSessionKey = latestSession?.session_key || null;
+
+  const { data: sessionDrivers = [] } = useDriverRegistry(
+    latestCompletedEvent?.meeting_key,
+    latestSessionKey,
+    { year, enabled: Boolean(latestCompletedEvent?.meeting_key) }
   );
 
   const driversWithPositions = useMemo(() => {
-    if (!sessionDrivers.length || !positionsData.length) return [];
-    const latestPos = getLatestPositionsForDrivers(positionsData, latestSession);
+    if (!positionsData.length || !latestSessionKey) return [];
+    const latestPos = getLatestPositionsForDrivers(positionsData, latestSessionKey);
     return mergeDriversWithPositions(sessionDrivers, latestPos).sort(
       (a, b) => (a.position ?? 99) - (b.position ?? 99)
     );
-  }, [sessionDrivers, positionsData, latestSession]);
+  }, [sessionDrivers, positionsData, latestSessionKey]);
 
   return (
     <div className="app-shell py-5 sm:py-8 space-y-6 max-w-6xl mx-auto">
@@ -210,10 +214,9 @@ export const EventDashboard = ({ eventsData = [], year }) => {
         </div>
       </section>
 
-      {/* ── 2. CLEAN 2-COLUMN ROW: STANDINGS + PODIUM PICK ── */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Standings Top 5 */}
-        <div className="cockpit-surface p-5 sm:p-6 flex flex-col justify-between gap-4">
+      {/* ── 2. STANDINGS TOP 5 + LAST RACE SUMMARY ── */}
+      <div className="space-y-6">
+        <section className="cockpit-surface p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-white flex items-center gap-2">
               <Trophy size={16} className="text-amber-400" />
@@ -268,27 +271,17 @@ export const EventDashboard = ({ eventsData = [], year }) => {
               </p>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* Podium Prediction for Next Race */}
-        {nextOrLiveEvent && (
-          <PodiumPredictionCard
-            eventKey={nextOrLiveEvent.meeting_key || nextOrLiveEvent.meeting_name}
-            eventName={nextOrLiveEvent.meeting_name}
-            isCompleted={false}
+        {latestCompletedEvent && (
+          <LastRaceSummary
+            event={latestCompletedEvent}
+            sessionKey={latestSessionKey}
+            driversWithPositions={driversWithPositions}
+            rawPositions={positionsData}
           />
         )}
-      </section>
-
-      {/* ── 3. LAST RACE SUMMARY (GRAPHICAL PODIUM + KEY STATS) ── */}
-      {latestCompletedEvent && (
-        <LastRaceSummary
-          event={latestCompletedEvent}
-          sessionKey={latestSession}
-          driversWithPositions={driversWithPositions}
-          rawPositions={positionsData}
-        />
-      )}
+      </div>
     </div>
   );
 };
