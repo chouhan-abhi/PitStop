@@ -1,49 +1,61 @@
 // src/components/TrackSim/TrackSimPage.jsx
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Line } from "react-chartjs-2";
+import {
+  Chart as ChartJS,
+  LineElement,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  Tooltip,
+  Legend,
+} from "chart.js";
 import {
   Play,
   Pause,
+  SkipBack,
+  SkipForward,
   Radio,
   Flag,
   Compass,
   Users,
   GitCompare,
-  Gauge,
   Thermometer,
   Wind,
   Droplets,
   Volume2,
   MapPin,
-  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  Activity,
 } from "lucide-react";
-
-import TireLoader from "../Common/TireLoader";
 
 import { requestJson } from "../../common/api/httpClient";
 import { useEvents } from "../Events/useEvents";
-import {
-  CIRCUITS_CATALOG,
-  matchCircuitByEvent,
-} from "../../common/maps/circuitGeoJson";
+import { CIRCUITS_CATALOG, matchCircuitByEvent } from "../../common/maps/circuitGeoJson";
 import { buildOpenF1ToLatLngMapper } from "../../common/maps/openf1Transform";
-import LeafletTrackMap from "../Maps/LeafletTrackMap";
+import MapLibre3DTrackMap from "../Maps/MapLibre3DTrackMap";
+import TireLoader from "../Common/TireLoader";
+
+ChartJS.register(LineElement, CategoryScale, LinearScale, PointElement, Tooltip, Legend);
 
 const OPENF1 = "https://api.openf1.org/v1";
 
 const TIRE_BADGE = {
-  SOFT: { label: "S", color: "#ff2a38", bg: "rgba(255,42,56,0.16)" },
-  MEDIUM: { label: "M", color: "#ffd000", bg: "rgba(255,208,0,0.16)" },
-  HARD: { label: "H", color: "#e8eaf0", bg: "rgba(232,234,240,0.16)" },
-  INTERMEDIATE: { label: "I", color: "#00d26a", bg: "rgba(0,210,106,0.16)" },
-  WET: { label: "W", color: "#2e93ff", bg: "rgba(46,147,255,0.16)" },
+  SOFT: { label: "S", color: "#e10600", bg: "rgba(225,6,0,0.22)" },
+  MEDIUM: { label: "M", color: "#eab308", bg: "rgba(234,179,8,0.22)" },
+  HARD: { label: "H", color: "#f4f4f5", bg: "rgba(244,244,245,0.18)" },
+  INTERMEDIATE: { label: "I", color: "#22c55e", bg: "rgba(34,197,94,0.22)" },
+  WET: { label: "W", color: "#3b82f6", bg: "rgba(59,130,246,0.22)" },
 };
 
-const formatLapTime = (secs) => {
-  if (!secs || !Number.isFinite(secs)) return "—";
-  const m = Math.floor(secs / 60);
-  const s = (secs % 60).toFixed(3).padStart(6, "0");
-  return `${m}:${s}`;
+const HIGHLIGHT_COLORS = {
+  overtake: { label: "Overtake", color: "#22c55e" },
+  radio: { label: "Radio", color: "#a855f7" },
+  pit: { label: "Pit Stop", color: "#38bdf8" },
+  flag: { label: "Flag / SC", color: "#eab308" },
+  incident: { label: "Incident", color: "#e10600" },
 };
 
 const fetchOpenF1 = async (path) => {
@@ -55,7 +67,6 @@ const fetchOpenF1 = async (path) => {
   return Array.isArray(data) ? data : [];
 };
 
-/** Binary search nearest point <= targetMs */
 const findPointAtTime = (points, targetMs) => {
   if (!points || !points.length) return null;
   let lo = 0;
@@ -68,35 +79,40 @@ const findPointAtTime = (points, targetMs) => {
   return points[lo];
 };
 
+const formatLapTime = (secs) => {
+  if (!secs || !Number.isFinite(secs)) return "—";
+  const m = Math.floor(secs / 60);
+  const s = (secs % 60).toFixed(3).padStart(6, "0");
+  return `${m}:${s}`;
+};
+
 export const TrackSimPage = ({ year = "2026" }) => {
-  const [simMode, setSimMode] = useState("replay"); // 'replay' | 'duel' | 'explorer'
-  const [mobileSheetTab, setMobileSheetTab] = useState("timing"); // 'timing' | 'telemetry' | 'radio'
+  const [simMode, setSimMode] = useState("replay"); // 'replay' | 'explorer'
   const [selectedMeetingKey, setSelectedMeetingKey] = useState("");
   const [selectedSessionKey, setSelectedSessionKey] = useState("");
   const [geoLatLngs, setGeoLatLngs] = useState([]);
 
-  // Replay window & playback state
-  const [windowOffsetSec, setWindowOffsetSec] = useState(120); // start 2 mins into session
+  // Lap-by-lap replay state
+  const [activeLap, setActiveLap] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(2);
-  const [playheadPct, setPlayheadPct] = useState(0); // 0..100 within loaded 90s window
+  const [playheadPct, setPlayheadPct] = useState(0); // 0..100 within activeLap
+
+  // Driver follow & bottom comparison deck
   const [selectedDriverNum, setSelectedDriverNum] = useState(null);
+  const [followDriver, setFollowDriver] = useState(false);
+  const [compareDriverA, setCompareDriverA] = useState("");
+  const [compareDriverB, setCompareDriverB] = useState("");
+  const [showMobileTower, setShowMobileTower] = useState(true);
+  const [highlightFilter, setHighlightFilter] = useState("all");
 
-  // Duel mode state
-  const [duelDriverA, setDuelDriverA] = useState("");
-  const [duelDriverB, setDuelDriverB] = useState("");
-  const [duelLapNum, setDuelLapNum] = useState(2);
-  const [duelProgress, setDuelProgress] = useState(0); // 0..100%
-  const [duelPlaying, setDuelPlaying] = useState(false);
-
-  // Explorer mode state
+  // Explorer mode
   const [explorerCircuitId, setExplorerCircuitId] = useState(CIRCUITS_CATALOG[0].id);
 
-  // Audio player ref for real OpenF1 team radio MP3s
+  // Audio player for radio highlights
   const audioRef = useRef(null);
   const [activeAudioUrl, setActiveAudioUrl] = useState(null);
 
-  // 1. Load season meetings
   const { data: eventsData = [] } = useEvents(year, null);
 
   const completedOrLiveMeetings = useMemo(() => {
@@ -106,7 +122,6 @@ export const TrackSimPage = ({ year = "2026" }) => {
       .sort((a, b) => new Date(b.date_start) - new Date(a.date_start));
   }, [eventsData]);
 
-  // Default to latest started meeting
   useEffect(() => {
     if (!selectedMeetingKey && completedOrLiveMeetings.length > 0) {
       setSelectedMeetingKey(String(completedOrLiveMeetings[0].meeting_key));
@@ -134,7 +149,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
     );
   }, [simMode, explorerCircuitId, currentMeeting]);
 
-  // 2. Fetch sessions for meeting
+  // 1. Sessions
   const { data: sessions = [], isLoading: sessionsLoading } = useQuery({
     queryKey: ["tracksim-sessions", selectedMeetingKey],
     queryFn: () => fetchOpenF1(`/sessions?meeting_key=${encodeURIComponent(selectedMeetingKey)}`),
@@ -142,7 +157,6 @@ export const TrackSimPage = ({ year = "2026" }) => {
     staleTime: 10 * 60 * 1000,
   });
 
-  // Auto-pick Race (or latest session)
   useEffect(() => {
     if (!sessions.length) return;
     const race =
@@ -150,15 +164,12 @@ export const TrackSimPage = ({ year = "2026" }) => {
       sessions[sessions.length - 1];
     if (race && !sessions.some((s) => String(s.session_key) === String(selectedSessionKey))) {
       setSelectedSessionKey(String(race.session_key));
+      setActiveLap(1);
+      setPlayheadPct(0);
     }
   }, [sessions, selectedSessionKey]);
 
-  const currentSession = useMemo(
-    () => sessions.find((s) => String(s.session_key) === String(selectedSessionKey)) || null,
-    [sessions, selectedSessionKey]
-  );
-
-  // 3. Fetch drivers, stints, laps, weather, race control, team radio for selected session
+  // 2. Session data (drivers, positions, stints, laps, weather, highlights)
   const { data: drivers = [] } = useQuery({
     queryKey: ["tracksim-drivers", selectedSessionKey],
     queryFn: () => fetchOpenF1(`/drivers?session_key=${encodeURIComponent(selectedSessionKey)}`),
@@ -169,82 +180,118 @@ export const TrackSimPage = ({ year = "2026" }) => {
   const { data: positions = [] } = useQuery({
     queryKey: ["tracksim-positions", selectedSessionKey],
     queryFn: () => fetchOpenF1(`/position?session_key=${encodeURIComponent(selectedSessionKey)}`),
-    enabled: Boolean(selectedSessionKey) && simMode === "replay",
-    staleTime: 10 * 60 * 1000,
+    enabled: Boolean(selectedSessionKey) && simMode !== "explorer",
+    staleTime: 15 * 60 * 1000,
   });
 
   const { data: stints = [] } = useQuery({
     queryKey: ["tracksim-stints", selectedSessionKey],
     queryFn: () => fetchOpenF1(`/stints?session_key=${encodeURIComponent(selectedSessionKey)}`),
-    enabled: Boolean(selectedSessionKey) && simMode === "replay",
-    staleTime: 10 * 60 * 1000,
+    enabled: Boolean(selectedSessionKey) && simMode !== "explorer",
+    staleTime: 15 * 60 * 1000,
   });
 
   const { data: laps = [] } = useQuery({
     queryKey: ["tracksim-laps", selectedSessionKey],
     queryFn: () => fetchOpenF1(`/laps?session_key=${encodeURIComponent(selectedSessionKey)}`),
     enabled: Boolean(selectedSessionKey) && simMode !== "explorer",
-    staleTime: 10 * 60 * 1000,
+    staleTime: 15 * 60 * 1000,
   });
 
   const { data: weather = [] } = useQuery({
     queryKey: ["tracksim-weather", selectedSessionKey],
     queryFn: () => fetchOpenF1(`/weather?session_key=${encodeURIComponent(selectedSessionKey)}`),
     enabled: Boolean(selectedSessionKey) && simMode !== "explorer",
-    staleTime: 10 * 60 * 1000,
+    staleTime: 15 * 60 * 1000,
+  });
+
+  const { data: overtakes = [] } = useQuery({
+    queryKey: ["tracksim-overtakes", selectedSessionKey],
+    queryFn: () => fetchOpenF1(`/overtakes?session_key=${encodeURIComponent(selectedSessionKey)}`).catch(() => []),
+    enabled: Boolean(selectedSessionKey) && simMode !== "explorer",
+    staleTime: 20 * 60 * 1000,
+  });
+
+  const { data: pitStops = [] } = useQuery({
+    queryKey: ["tracksim-pit", selectedSessionKey],
+    queryFn: () => fetchOpenF1(`/pit?session_key=${encodeURIComponent(selectedSessionKey)}`).catch(() => []),
+    enabled: Boolean(selectedSessionKey) && simMode !== "explorer",
+    staleTime: 20 * 60 * 1000,
   });
 
   const { data: raceControl = [] } = useQuery({
     queryKey: ["tracksim-rc", selectedSessionKey],
     queryFn: () => fetchOpenF1(`/race_control?session_key=${encodeURIComponent(selectedSessionKey)}`),
-    enabled: Boolean(selectedSessionKey) && simMode === "replay",
-    staleTime: 10 * 60 * 1000,
+    enabled: Boolean(selectedSessionKey) && simMode !== "explorer",
+    staleTime: 15 * 60 * 1000,
   });
 
   const { data: teamRadio = [] } = useQuery({
     queryKey: ["tracksim-radio", selectedSessionKey],
     queryFn: () => fetchOpenF1(`/team_radio?session_key=${encodeURIComponent(selectedSessionKey)}`),
-    enabled: Boolean(selectedSessionKey) && simMode === "replay",
-    staleTime: 10 * 60 * 1000,
-  });
-
-  // Auto-select top 2 drivers for Duel mode
-  useEffect(() => {
-    if (drivers.length >= 2 && (!duelDriverA || !duelDriverB)) {
-      setDuelDriverA(String(drivers[0].driver_number));
-      setDuelDriverB(String(drivers[1].driver_number));
-    }
-  }, [drivers, duelDriverA, duelDriverB]);
-
-  // 4. Fetch 90-second real OpenF1 /location window for 20-Car Replay
-  const windowBounds = useMemo(() => {
-    if (!currentSession?.date_start) return null;
-    const startMs = new Date(currentSession.date_start).getTime() + windowOffsetSec * 1000;
-    const endMs = startMs + 90 * 1000;
-    return {
-      startMs,
-      endMs,
-      startIso: new Date(startMs).toISOString(),
-      endIso: new Date(endMs).toISOString(),
-    };
-  }, [currentSession?.date_start, windowOffsetSec]);
-
-  const { data: replayLocations = [], isLoading: locationsLoading } = useQuery({
-    queryKey: ["tracksim-locations", selectedSessionKey, windowOffsetSec],
-    queryFn: () =>
-      fetchOpenF1(
-        `/location?session_key=${encodeURIComponent(selectedSessionKey)}&date>=${encodeURIComponent(
-          windowBounds.startIso
-        )}&date<=${encodeURIComponent(windowBounds.endIso)}`
-      ),
-    enabled: Boolean(selectedSessionKey && windowBounds && simMode === "replay"),
+    enabled: Boolean(selectedSessionKey) && simMode !== "explorer",
     staleTime: 15 * 60 * 1000,
   });
 
-  // Group replay locations by driver_number
+  // Default compare drivers A & B to top 2
+  useEffect(() => {
+    if (drivers.length >= 2 && (!compareDriverA || !compareDriverB)) {
+      setCompareDriverA(String(drivers[0].driver_number));
+      setCompareDriverB(String(drivers[1].driver_number));
+    }
+  }, [drivers, compareDriverA, compareDriverB]);
+
+  // 3. Build Lap-by-Lap Windows from /laps (Start to Finish of each lap!)
+  const lapWindows = useMemo(() => {
+    const byLap = new Map();
+    for (const l of laps) {
+      if (!l.lap_number || !l.date_start) continue;
+      const num = Number(l.lap_number);
+      const startMs = new Date(l.date_start).getTime();
+      if (!Number.isFinite(startMs)) continue;
+      const durMs = (l.lap_duration && l.lap_duration > 40 ? l.lap_duration : 92) * 1000;
+      if (!byLap.has(num)) {
+        byLap.set(num, { lapNumber: num, startMs, endMs: startMs + durMs });
+      } else {
+        const cur = byLap.get(num);
+        if (startMs < cur.startMs) {
+          cur.startMs = startMs;
+          cur.endMs = startMs + durMs;
+        }
+      }
+    }
+    const arr = Array.from(byLap.values()).sort((a, b) => a.lapNumber - b.lapNumber);
+    // Ensure contiguous endMs -> next lap startMs
+    for (let i = 0; i < arr.length - 1; i++) {
+      if (arr[i + 1].startMs > arr[i].startMs) {
+        arr[i].endMs = arr[i + 1].startMs;
+      }
+    }
+    return arr;
+  }, [laps]);
+
+  const totalLaps = lapWindows.length || 1;
+  const activeLapWindow = useMemo(
+    () => lapWindows.find((w) => w.lapNumber === activeLap) || lapWindows[0] || null,
+    [lapWindows, activeLap]
+  );
+
+  // 4. Fetch OpenF1 /location for the ACTIVE LAP
+  const { data: lapLocations = [], isLoading: locationsLoading } = useQuery({
+    queryKey: ["tracksim-lap-loc", selectedSessionKey, activeLapWindow?.lapNumber],
+    queryFn: () =>
+      fetchOpenF1(
+        `/location?session_key=${encodeURIComponent(selectedSessionKey)}&date>=${encodeURIComponent(
+          new Date(activeLapWindow.startMs).toISOString()
+        )}&date<=${encodeURIComponent(new Date(activeLapWindow.endMs).toISOString())}`
+      ),
+    enabled: Boolean(selectedSessionKey && activeLapWindow && simMode === "replay"),
+    staleTime: 20 * 60 * 1000,
+  });
+
   const locationsByDriver = useMemo(() => {
     const map = new Map();
-    for (const pt of replayLocations) {
+    for (const pt of lapLocations) {
       if (!pt?.driver_number || !pt?.date) continue;
       const ms = new Date(pt.date).getTime();
       if (!Number.isFinite(ms)) continue;
@@ -252,103 +299,135 @@ export const TrackSimPage = ({ year = "2026" }) => {
       if (!map.has(key)) map.set(key, []);
       map.get(key).push({ ...pt, _ms: ms });
     }
-    for (const arr of map.values()) {
-      arr.sort((a, b) => a._ms - b._ms);
-    }
+    for (const arr of map.values()) arr.sort((a, b) => a._ms - b._ms);
     return map;
-  }, [replayLocations]);
+  }, [lapLocations]);
 
-  // Build affine transform from first driver with enough location points
   const replayMapper = useMemo(() => {
     if (!geoLatLngs.length || !locationsByDriver.size) return null;
-    let bestDriverPts = [];
+    let best = [];
     for (const pts of locationsByDriver.values()) {
-      if (pts.length > bestDriverPts.length) bestDriverPts = pts;
+      if (pts.length > best.length) best = pts;
     }
-    return buildOpenF1ToLatLngMapper(bestDriverPts, geoLatLngs);
+    return buildOpenF1ToLatLngMapper(best, geoLatLngs);
   }, [locationsByDriver, geoLatLngs]);
 
-  // 5. Playback loop for 20-Car Replay
+  // 5. Continuous Lap-by-Lap Playback Loop (automatically advances to next lap!)
   useEffect(() => {
-    if (!isPlaying || simMode !== "replay") return;
+    if (!isPlaying || simMode !== "replay" || !activeLapWindow) return;
     const id = setInterval(() => {
       setPlayheadPct((prev) => {
-        const next = prev + (0.4 * playbackRate) / 1;
-        return next >= 100 ? 0 : next;
+        const next = prev + 0.65 * playbackRate;
+        if (next >= 100) {
+          setActiveLap((lap) => (lap < totalLaps ? lap + 1 : 1));
+          return 0;
+        }
+        return next;
       });
     }, 150);
     return () => clearInterval(id);
-  }, [isPlaying, playbackRate, simMode]);
+  }, [isPlaying, playbackRate, simMode, activeLapWindow, totalLaps]);
 
   const currentReplayMs = useMemo(() => {
-    if (!windowBounds) return 0;
-    return windowBounds.startMs + ((windowBounds.endMs - windowBounds.startMs) * playheadPct) / 100;
-  }, [windowBounds, playheadPct]);
+    if (!activeLapWindow) return 0;
+    return activeLapWindow.startMs + ((activeLapWindow.endMs - activeLapWindow.startMs) * playheadPct) / 100;
+  }, [activeLapWindow, playheadPct]);
 
-  // 6. Duel Mode: Fetch real /location + /car_data for Driver A & B on chosen lap
-  const duelLapWindows = useMemo(() => {
-    const findLap = (drvNum) =>
-      laps.find(
-        (l) =>
-          String(l.driver_number) === String(drvNum) &&
-          Number(l.lap_number) === Number(duelLapNum) &&
-          l.date_start &&
-          l.lap_duration
-      );
-    const lapA = findLap(duelDriverA);
-    const lapB = findLap(duelDriverB);
-    return { lapA, lapB };
-  }, [laps, duelDriverA, duelDriverB, duelLapNum]);
+  // 6. Build Color-Coded Race Highlights Timeline (Overtakes, Radio, Pit Stops, Flags, Collisions/Incidents)
+  const raceHighlights = useMemo(() => {
+    if (!lapWindows.length) return [];
+    const raceStartMs = lapWindows[0].startMs;
+    const raceEndMs = lapWindows[lapWindows.length - 1].endMs;
+    const totalSpan = Math.max(1, raceEndMs - raceStartMs);
+    const driverMap = new Map(drivers.map((d) => [String(d.driver_number), d]));
 
-  const { data: duelDataA, isLoading: duelLoadingA } = useQuery({
-    queryKey: ["tracksim-duel", selectedSessionKey, duelDriverA, duelLapNum],
-    queryFn: async () => {
-      const lap = duelLapWindows.lapA;
-      if (!lap) return { loc: [], car: [] };
-      const s = new Date(lap.date_start).toISOString();
-      const e = new Date(new Date(lap.date_start).getTime() + lap.lap_duration * 1000).toISOString();
-      const [loc, car] = await Promise.all([
-        fetchOpenF1(`/location?session_key=${selectedSessionKey}&driver_number=${duelDriverA}&date>=${s}&date<=${e}`),
-        fetchOpenF1(`/car_data?session_key=${selectedSessionKey}&driver_number=${duelDriverA}&date>=${s}&date<=${e}`),
-      ]);
-      return { loc, car };
-    },
-    enabled: Boolean(simMode === "duel" && selectedSessionKey && duelLapWindows.lapA),
-    staleTime: 15 * 60 * 1000,
-  });
+    const findLapForMs = (ms) => {
+      const found = lapWindows.find((w) => ms >= w.startMs && ms <= w.endMs);
+      return found ? found.lapNumber : lapWindows[0].lapNumber;
+    };
 
-  const { data: duelDataB, isLoading: duelLoadingB } = useQuery({
-    queryKey: ["tracksim-duel", selectedSessionKey, duelDriverB, duelLapNum],
-    queryFn: async () => {
-      const lap = duelLapWindows.lapB;
-      if (!lap) return { loc: [], car: [] };
-      const s = new Date(lap.date_start).toISOString();
-      const e = new Date(new Date(lap.date_start).getTime() + lap.lap_duration * 1000).toISOString();
-      const [loc, car] = await Promise.all([
-        fetchOpenF1(`/location?session_key=${selectedSessionKey}&driver_number=${duelDriverB}&date>=${s}&date<=${e}`),
-        fetchOpenF1(`/car_data?session_key=${selectedSessionKey}&driver_number=${duelDriverB}&date>=${s}&date<=${e}`),
-      ]);
-      return { loc, car };
-    },
-    enabled: Boolean(simMode === "duel" && selectedSessionKey && duelLapWindows.lapB),
-    staleTime: 15 * 60 * 1000,
-  });
+    const items = [];
 
-  const duelMapper = useMemo(() => {
-    const pts = duelDataA?.loc?.length ? duelDataA.loc : duelDataB?.loc || [];
-    if (!pts.length || !geoLatLngs.length) return null;
-    return buildOpenF1ToLatLngMapper(pts, geoLatLngs);
-  }, [duelDataA, duelDataB, geoLatLngs]);
+    overtakes.forEach((ov, idx) => {
+      const ms = ov.date ? new Date(ov.date).getTime() : 0;
+      if (!ms) return;
+      const d1 = driverMap.get(String(ov.overtaking_driver_number));
+      const d2 = driverMap.get(String(ov.overtaken_driver_number));
+      items.push({
+        id: `ov-${idx}`,
+        type: "overtake",
+        ms,
+        lap: findLapForMs(ms),
+        pct: Math.max(0, Math.min(100, ((ms - raceStartMs) / totalSpan) * 100)),
+        title: `${d1?.name_acronym || `#${ov.overtaking_driver_number}`} overtook ${d2?.name_acronym || `#${ov.overtaken_driver_number}`}`,
+        color: HIGHLIGHT_COLORS.overtake.color,
+      });
+    });
 
-  useEffect(() => {
-    if (!duelPlaying || simMode !== "duel") return;
-    const id = setInterval(() => {
-      setDuelProgress((p) => (p + 1.2 >= 100 ? 0 : p + 1.2));
-    }, 120);
-    return () => clearInterval(id);
-  }, [duelPlaying, simMode]);
+    pitStops.forEach((pit, idx) => {
+      const ms = pit.date ? new Date(pit.date).getTime() : 0;
+      if (!ms) return;
+      const drv = driverMap.get(String(pit.driver_number));
+      items.push({
+        id: `pit-${idx}`,
+        type: "pit",
+        ms,
+        lap: pit.lap_number || findLapForMs(ms),
+        pct: Math.max(0, Math.min(100, ((ms - raceStartMs) / totalSpan) * 100)),
+        title: `${drv?.name_acronym || `#${pit.driver_number}`} Pit Stop (${pit.pit_duration || "—"}s)`,
+        color: HIGHLIGHT_COLORS.pit.color,
+      });
+    });
 
-  // 7. Build live Timing Tower + Map Car Markers
+    teamRadio.forEach((rad, idx) => {
+      const ms = rad.date ? new Date(rad.date).getTime() : 0;
+      if (!ms) return;
+      const drv = driverMap.get(String(rad.driver_number));
+      items.push({
+        id: `rad-${idx}`,
+        type: "radio",
+        ms,
+        lap: findLapForMs(ms),
+        pct: Math.max(0, Math.min(100, ((ms - raceStartMs) / totalSpan) * 100)),
+        title: `${drv?.name_acronym || `#${rad.driver_number}`} Team Radio`,
+        audioUrl: rad.recording_url,
+        color: HIGHLIGHT_COLORS.radio.color,
+      });
+    });
+
+    raceControl.forEach((rc, idx) => {
+      const ms = rc.date ? new Date(rc.date).getTime() : 0;
+      if (!ms) return;
+      const msg = (rc.message || "").toLowerCase();
+      const isIncident =
+        rc.flag === "RED" ||
+        msg.includes("collision") ||
+        msg.includes("crash") ||
+        msg.includes("incident") ||
+        msg.includes("penalty");
+      items.push({
+        id: `rc-${idx}`,
+        type: isIncident ? "incident" : "flag",
+        ms,
+        lap: rc.lap_number || findLapForMs(ms),
+        pct: Math.max(0, Math.min(100, ((ms - raceStartMs) / totalSpan) * 100)),
+        title: rc.message || rc.flag || "Race Control",
+        color: isIncident ? HIGHLIGHT_COLORS.incident.color : HIGHLIGHT_COLORS.flag.color,
+      });
+    });
+
+    return items.sort((a, b) => a.ms - b.ms);
+  }, [lapWindows, drivers, overtakes, pitStops, teamRadio, raceControl]);
+
+  const filteredHighlights = useMemo(
+    () =>
+      highlightFilter === "all"
+        ? raceHighlights
+        : raceHighlights.filter((h) => h.type === highlightFilter),
+    [raceHighlights, highlightFilter]
+  );
+
+  // 7. Timing Tower reflecting CURRENT STAGE (currentReplayMs + activeLap)
   const timingRows = useMemo(() => {
     if (!drivers.length) return [];
     const latestPosByDriver = new Map();
@@ -358,15 +437,17 @@ export const TrackSimPage = ({ year = "2026" }) => {
       latestPosByDriver.set(String(p.driver_number), p.position);
     }
 
-    const latestStintByDriver = new Map();
+    const activeStintByDriver = new Map();
     for (const s of stints) {
-      latestStintByDriver.set(String(s.driver_number), s);
+      if ((s.lap_start || 1) <= activeLap && (!s.lap_end || s.lap_end >= activeLap)) {
+        activeStintByDriver.set(String(s.driver_number), s);
+      }
     }
 
-    const latestLapByDriver = new Map();
+    const activeLapByDriver = new Map();
     for (const l of laps) {
-      if (l.lap_duration) {
-        latestLapByDriver.set(String(l.driver_number), l);
+      if (Number(l.lap_number) === activeLap) {
+        activeLapByDriver.set(String(l.driver_number), l);
       }
     }
 
@@ -374,97 +455,154 @@ export const TrackSimPage = ({ year = "2026" }) => {
       .map((d) => {
         const key = String(d.driver_number);
         const pos = latestPosByDriver.get(key) ?? 99;
-        const stint = latestStintByDriver.get(key);
-        const lap = latestLapByDriver.get(key);
+        const stint = activeStintByDriver.get(key);
+        const lapObj = activeLapByDriver.get(key);
         const pts = locationsByDriver.get(key);
         const pt = pts && currentReplayMs ? findPointAtTime(pts, currentReplayMs) : null;
         const latLng = pt && replayMapper ? replayMapper(pt.x, pt.y) : null;
+        const tireAge = stint ? Math.max(0, activeLap - (stint.lap_start || 1)) : null;
 
         return {
           driverNumber: d.driver_number,
           acronym: d.name_acronym || `#${d.driver_number}`,
           fullName: d.full_name || d.broadcast_name,
           teamName: d.team_name,
-          color: d.team_colour ? `#${d.team_colour}` : "#00e5c8",
+          color: d.team_colour ? `#${d.team_colour}` : "#e10600",
           position: pos,
           compound: stint?.compound || null,
-          lapTime: lap?.lap_duration || null,
+          tireAge,
+          isInPit: Boolean(lapObj?.is_pit_out_lap),
+          lapTime: lapObj?.lap_duration || null,
           latLng,
         };
       })
       .sort((a, b) => a.position - b.position);
-  }, [drivers, positions, stints, laps, locationsByDriver, currentReplayMs, replayMapper]);
+  }, [drivers, positions, stints, laps, activeLap, locationsByDriver, currentReplayMs, replayMapper]);
 
-  // Map cars depending on mode
-  const mapCars = useMemo(() => {
-    if (simMode === "explorer") return [];
-    if (simMode === "duel") {
-      const out = [];
-      const addDuelCar = (drvNum, data) => {
-        const d = drivers.find((x) => String(x.driver_number) === String(drvNum));
-        if (!d || !data?.loc?.length || !duelMapper) return;
-        const idx = Math.min(data.loc.length - 1, Math.floor((duelProgress / 100) * (data.loc.length - 1)));
-        const pt = data.loc[idx];
-        const latLng = duelMapper(pt.x, pt.y);
-        if (latLng) {
-          out.push({
-            driverNumber: d.driver_number,
-            acronym: d.name_acronym,
-            color: d.team_colour ? `#${d.team_colour}` : "#00e5c8",
-            latLng,
-          });
-        }
-      };
-      addDuelCar(duelDriverA, duelDataA);
-      addDuelCar(duelDriverB, duelDataB);
-      return out;
+  // 8. Fetch /car_data for selected Compare Drivers A & B on activeLap
+  const { data: carDataA = [] } = useQuery({
+    queryKey: ["tracksim-car-a", selectedSessionKey, compareDriverA, activeLapWindow?.lapNumber],
+    queryFn: () =>
+      fetchOpenF1(
+        `/car_data?session_key=${encodeURIComponent(selectedSessionKey)}&driver_number=${encodeURIComponent(
+          compareDriverA
+        )}&date>=${encodeURIComponent(new Date(activeLapWindow.startMs).toISOString())}&date<=${encodeURIComponent(
+          new Date(activeLapWindow.endMs).toISOString()
+        )}`
+      ),
+    enabled: Boolean(simMode === "replay" && selectedSessionKey && compareDriverA && activeLapWindow),
+    staleTime: 20 * 60 * 1000,
+  });
+
+  const { data: carDataB = [] } = useQuery({
+    queryKey: ["tracksim-car-b", selectedSessionKey, compareDriverB, activeLapWindow?.lapNumber],
+    queryFn: () =>
+      fetchOpenF1(
+        `/car_data?session_key=${encodeURIComponent(selectedSessionKey)}&driver_number=${encodeURIComponent(
+          compareDriverB
+        )}&date>=${encodeURIComponent(new Date(activeLapWindow.startMs).toISOString())}&date<=${encodeURIComponent(
+          new Date(activeLapWindow.endMs).toISOString()
+        )}`
+      ),
+    enabled: Boolean(simMode === "replay" && selectedSessionKey && compareDriverB && activeLapWindow),
+    staleTime: 20 * 60 * 1000,
+  });
+
+  const driverAObj = useMemo(
+    () => drivers.find((d) => String(d.driver_number) === String(compareDriverA)) || null,
+    [drivers, compareDriverA]
+  );
+  const driverBObj = useMemo(
+    () => drivers.find((d) => String(d.driver_number) === String(compareDriverB)) || null,
+    [drivers, compareDriverB]
+  );
+
+  const sampleA = useMemo(() => {
+    if (!carDataA.length) return null;
+    return carDataA[Math.min(carDataA.length - 1, Math.floor((playheadPct / 100) * (carDataA.length - 1)))];
+  }, [carDataA, playheadPct]);
+
+  const sampleB = useMemo(() => {
+    if (!carDataB.length) return null;
+    return carDataB[Math.min(carDataB.length - 1, Math.floor((playheadPct / 100) * (carDataB.length - 1)))];
+  }, [carDataB, playheadPct]);
+
+  // Speed Telemetry Comparison Chart
+  const telemetryChartData = useMemo(() => {
+    const stepA = Math.max(1, Math.floor(carDataA.length / 50));
+    const stepB = Math.max(1, Math.floor(carDataB.length / 50));
+    const sampledA = carDataA.filter((_, i) => i % stepA === 0).slice(0, 50);
+    const sampledB = carDataB.filter((_, i) => i % stepB === 0).slice(0, 50);
+    const len = Math.max(sampledA.length, sampledB.length);
+    const labels = Array.from({ length: len }, (_, i) => `${Math.round((i / Math.max(1, len - 1)) * 100)}%`);
+
+    return {
+      labels,
+      datasets: [
+        {
+          label: driverAObj?.name_acronym || "Driver A",
+          data: sampledA.map((p) => p.speed ?? null),
+          borderColor: driverAObj?.team_colour ? `#${driverAObj.team_colour}` : "#e10600",
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.25,
+        },
+        {
+          label: driverBObj?.name_acronym || "Driver B",
+          data: sampledB.map((p) => p.speed ?? null),
+          borderColor: driverBObj?.team_colour ? `#${driverBObj.team_colour}` : "#a1a1aa",
+          borderWidth: 2,
+          borderDash: [4, 3],
+          pointRadius: 0,
+          tension: 0.25,
+        },
+      ],
+    };
+  }, [carDataA, carDataB, driverAObj, driverBObj]);
+
+  const jumpToHighlight = (hl) => {
+    setIsPlaying(false);
+    const targetWin = lapWindows.find((w) => w.lapNumber === hl.lap);
+    setActiveLap(hl.lap);
+    if (targetWin) {
+      const pct = Math.max(
+        0,
+        Math.min(100, ((hl.ms - targetWin.startMs) / Math.max(1, targetWin.endMs - targetWin.startMs)) * 100)
+      );
+      setPlayheadPct(pct);
+    } else {
+      setPlayheadPct(0);
     }
-    return timingRows.filter((r) => r.latLng);
-  }, [simMode, timingRows, drivers, duelDriverA, duelDriverB, duelDataA, duelDataB, duelMapper, duelProgress]);
-
-  const duelSampleA = useMemo(() => {
-    const arr = duelDataA?.car || [];
-    if (!arr.length) return null;
-    return arr[Math.min(arr.length - 1, Math.floor((duelProgress / 100) * (arr.length - 1)))];
-  }, [duelDataA, duelProgress]);
-
-  const duelSampleB = useMemo(() => {
-    const arr = duelDataB?.car || [];
-    if (!arr.length) return null;
-    return arr[Math.min(arr.length - 1, Math.floor((duelProgress / 100) * (arr.length - 1)))];
-  }, [duelDataB, duelProgress]);
-
-  const latestWeather = weather[weather.length - 1] || null;
-
-  const playRadioClip = (url) => {
-    if (!url) return;
-    setActiveAudioUrl(url);
-    if (audioRef.current) {
-      audioRef.current.src = url;
+    if (hl.audioUrl && audioRef.current) {
+      setActiveAudioUrl(hl.audioUrl);
+      audioRef.current.src = hl.audioUrl;
       audioRef.current.play().catch(() => {});
     }
   };
 
+  const latestWeather = weather[weather.length - 1] || null;
+  const raceProgressPct =
+    lapWindows.length > 0
+      ? Math.min(100, ((activeLap - 1 + playheadPct / 100) / Math.max(1, totalLaps)) * 100)
+      : 0;
+
   return (
-    <div className="app-shell py-3 sm:py-5 space-y-4">
+    <div className="app-shell py-4 sm:py-6 space-y-4 max-w-[1440px] mx-auto">
       <audio ref={audioRef} onEnded={() => setActiveAudioUrl(null)} className="hidden" />
 
-      {/* ── TOP HEADER & MODE SWITCHER ── */}
+      {/* ── 1. TOP CONTROL BAR ── */}
       <div className="cockpit-surface p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-white/[0.03]">
           {[
-            { key: "replay", label: "20-Car Replay", icon: Users },
-            { key: "duel", label: "Ghost Duel", icon: GitCompare },
-            { key: "explorer", label: "Circuits", icon: Compass },
+            { key: "replay", label: "3D Race Replay", icon: Users },
+            { key: "explorer", label: "24 Circuits", icon: Compass },
           ].map((m) => (
             <button
               key={m.key}
               type="button"
               onClick={() => setSimMode(m.key)}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer min-h-[38px] ${
-                simMode === m.key
-                  ? "bg-[#e10600] text-white font-semibold shadow-sm"
-                  : "text-zinc-400 hover:text-white"
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer min-h-[38px] ${
+                simMode === m.key ? "bg-[#e10600] text-white font-semibold" : "text-zinc-400 hover:text-white"
               }`}
             >
               <m.icon size={13} />
@@ -473,12 +611,11 @@ export const TrackSimPage = ({ year = "2026" }) => {
           ))}
         </div>
 
-        {/* Real Session Selectors or Explorer Circuit Selector */}
         {simMode === "explorer" ? (
           <select
             value={explorerCircuitId}
             onChange={(e) => setExplorerCircuitId(e.target.value)}
-            className="bg-white/[0.04] border border-white/10 rounded-lg px-3 py-2 text-xs text-white min-h-[40px]"
+            className="bg-white/[0.05] rounded-lg px-3 py-2 text-xs text-white min-h-[40px]"
           >
             {CIRCUITS_CATALOG.map((c) => (
               <option key={c.id} value={c.id}>
@@ -488,6 +625,20 @@ export const TrackSimPage = ({ year = "2026" }) => {
           </select>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
+            {latestWeather && (
+              <div className="hidden xl:flex items-center gap-3 text-xs text-zinc-400 mr-2">
+                <span className="flex items-center gap-1">
+                  <Thermometer size={12} /> {latestWeather.track_temperature}°C
+                </span>
+                <span className="flex items-center gap-1">
+                  <Wind size={12} /> {latestWeather.wind_speed} m/s
+                </span>
+                <span className="flex items-center gap-1">
+                  <Droplets size={12} /> {latestWeather.rainfall ? "Wet" : "Dry"}
+                </span>
+              </div>
+            )}
+
             <select
               value={selectedMeetingKey}
               onChange={(e) => {
@@ -495,7 +646,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
                 setSelectedSessionKey("");
                 setIsPlaying(false);
               }}
-              className="bg-white/[0.04] border border-white/10 rounded-lg px-3 py-2 text-xs text-white min-h-[40px] max-w-[220px]"
+              className="bg-white/[0.05] rounded-lg px-3 py-2 text-xs text-white min-h-[40px] max-w-[220px]"
             >
               {completedOrLiveMeetings.map((m) => (
                 <option key={m.meeting_key} value={m.meeting_key}>
@@ -508,11 +659,12 @@ export const TrackSimPage = ({ year = "2026" }) => {
               value={selectedSessionKey}
               onChange={(e) => {
                 setSelectedSessionKey(e.target.value);
-                setIsPlaying(false);
+                setActiveLap(1);
                 setPlayheadPct(0);
+                setIsPlaying(false);
               }}
               disabled={sessionsLoading}
-              className="bg-white/[0.04] border border-white/10 rounded-lg px-3 py-2 text-xs text-white min-h-[40px]"
+              className="bg-white/[0.05] rounded-lg px-3 py-2 text-xs text-white min-h-[40px]"
             >
               {sessions.map((s) => (
                 <option key={s.session_key} value={s.session_key}>
@@ -524,464 +676,417 @@ export const TrackSimPage = ({ year = "2026" }) => {
         )}
       </div>
 
-      {/* ── REAL WEATHER STRIP (minimal quiet bar) ── */}
-      {simMode !== "explorer" && latestWeather && (
-        <div className="flex flex-wrap items-center gap-5 px-4 py-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs text-zinc-400">
-          <span className="font-medium text-zinc-200">Trackside Weather</span>
-          <span className="flex items-center gap-1.5">
-            <Thermometer size={13} className="text-zinc-500" />
-            Track <strong className="text-zinc-100">{latestWeather.track_temperature}°C</strong> · Air{" "}
-            <strong className="text-zinc-100">{latestWeather.air_temperature}°C</strong>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Wind size={13} className="text-zinc-500" />
-            Wind <strong className="text-zinc-100">{latestWeather.wind_speed} m/s</strong>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Droplets size={13} className="text-zinc-500" />
-            Humidity <strong className="text-zinc-100">{latestWeather.humidity}%</strong> ·{" "}
-            <strong className="text-zinc-100">{latestWeather.rainfall ? "Wet" : "Dry"}</strong>
-          </span>
-        </div>
-      )}
+      {/* ── 2. FULL-WIDTH 3D MAP + GLASS TIMING TOWER OVERLAY ── */}
+      <MapLibre3DTrackMap
+        circuit={activeCircuit}
+        cars={simMode === "replay" ? timingRows.filter((r) => r.latLng) : []}
+        selectedDriverNumber={selectedDriverNum}
+        onSelectDriver={(num) => {
+          const next = String(selectedDriverNum) === String(num) ? null : num;
+          setSelectedDriverNum(next);
+          if (next) setCompareDriverA(String(next));
+        }}
+        onGeoPointsLoaded={setGeoLatLngs}
+        followDriver={followDriver}
+        onToggleFollow={setFollowDriver}
+        heightClass="h-[58vh] min-h-[430px] lg:h-[68vh]"
+      >
+        {/* Glassmorphic Timing Tower Overlay on Map */}
+        {simMode === "replay" && (
+          <div className="absolute top-3 left-3 z-20 w-[210px] sm:w-[245px] max-h-[calc(100%-24px)] flex flex-col rounded-xl backdrop-blur-md bg-black/70 overflow-hidden shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setShowMobileTower((v) => !v)}
+              className="px-3 py-2.5 flex items-center justify-between text-xs font-semibold text-white bg-white/[0.05] cursor-pointer"
+            >
+              <span>
+                Lap {activeLap} <span className="text-zinc-400 font-normal">/ {totalLaps}</span>
+              </span>
+              {showMobileTower ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
 
-      {/* ── MAIN WORKSPACE: MOBILE SPLIT-SHEET + DESKTOP 2-COLUMN ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-4 items-start">
-        {/* LEFT / TOP: REAL OPENSTREETMAP + GEOJSON + PLAYBACK BAR */}
-        <div className="space-y-3 lg:sticky lg:top-4">
-          <LeafletTrackMap
-            circuit={activeCircuit}
-            cars={mapCars}
-            selectedDriverNumber={selectedDriverNum}
-            onSelectDriver={(num) => setSelectedDriverNum(num)}
-            onGeoPointsLoaded={setGeoLatLngs}
-            heightClass="h-[42vh] min-h-[280px] lg:h-[520px]"
-          />
-
-          {/* Replay Controls Bar */}
-          {simMode === "replay" && (
-            <div className="cockpit-surface rounded-lg p-3 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsPlaying((p) => !p)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#e10600] text-white font-mono text-xs font-bold cursor-pointer min-h-[38px]"
-                  >
-                    {isPlaying ? <Pause size={13} /> : <Play size={13} />}
-                    <span>{isPlaying ? "PAUSE" : "PLAY REPLAY"}</span>
-                  </button>
-                  {[1, 2, 4].map((spd) => (
+            {showMobileTower && (
+              <div className="overflow-y-auto divide-y divide-white/[0.05] font-mono text-[11px]">
+                {timingRows.map((row) => {
+                  const tire = row.compound ? TIRE_BADGE[row.compound.toUpperCase()] : null;
+                  const isSel = String(selectedDriverNum) === String(row.driverNumber);
+                  return (
                     <button
-                      key={spd}
-                      type="button"
-                      onClick={() => setPlaybackRate(spd)}
-                      className={`px-2 py-1 rounded font-mono text-[11px] font-bold cursor-pointer min-h-[34px] ${
-                        playbackRate === spd
-                          ? "bg-[#e10600]/20 text-[#ff4b45]"
-                          : "bg-white/[0.04] text-zinc-400"
-                      }`}
-                    >
-                      {spd}x
-                    </button>
-                  ))}
-                </div>
-
-                {/* Window offset jump (load different 90s slices of the session) */}
-                <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                  <span className="text-zinc-400">WINDOW:</span>
-                  {[
-                    { label: "START", sec: 60 },
-                    { label: "+15m", sec: 900 },
-                    { label: "+30m", sec: 1800 },
-                    { label: "+60m", sec: 3600 },
-                  ].map((w) => (
-                    <button
-                      key={w.sec}
+                      key={row.driverNumber}
                       type="button"
                       onClick={() => {
-                        setWindowOffsetSec(w.sec);
-                        setPlayheadPct(0);
+                        const next = isSel ? null : row.driverNumber;
+                        setSelectedDriverNum(next);
+                        if (next) setCompareDriverA(String(next));
                       }}
-                      className={`px-2 py-1 rounded cursor-pointer ${
-                        windowOffsetSec === w.sec
-                          ? "bg-white/15 text-white font-bold"
-                          : "bg-black/40 text-zinc-400 hover:text-white"
+                      className={`w-full flex items-center justify-between px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                        isSel ? "bg-[#e10600]/25" : "hover:bg-white/[0.06]"
                       }`}
                     >
-                      {w.label}
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-5 text-zinc-400 font-bold tabular-nums">
+                          {row.position < 99 ? row.position : "—"}
+                        </span>
+                        <span
+                          className="w-1 h-3.5 rounded-full shrink-0"
+                          style={{ backgroundColor: row.color }}
+                        />
+                        <span className="font-bold text-white">{row.acronym}</span>
+                        {row.isInPit && (
+                          <span className="text-[9px] px-1 rounded bg-sky-500/20 text-sky-300">
+                            PIT
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {tire && (
+                          <span
+                            className="px-1.5 py-0.5 rounded text-[9px] font-bold"
+                            style={{ color: tire.color, backgroundColor: tire.bg }}
+                          >
+                            {tire.label}
+                            {row.tireAge != null ? row.tireAge : ""}
+                          </span>
+                        )}
+                      </div>
                     </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="0.5"
-                  value={playheadPct}
-                  onChange={(e) => {
-                    setPlayheadPct(Number(e.target.value));
-                    setIsPlaying(false);
-                  }}
-                  className="w-full accent-[#e10600] cursor-pointer"
-                />
-                <span className="font-mono text-[11px] text-zinc-300 shrink-0 tabular-nums">
-                  {currentReplayMs
-                    ? new Date(currentReplayMs).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        second: "2-digit",
-                      })
-                    : "—"}
-                </span>
-              </div>
-
-              {locationsLoading && (
-                <TireLoader
-                  size="sm"
-                  inline
-                  message="Fetching real OpenF1 GPS coordinates for 20 cars..."
-                />
-              )}
-              {!locationsLoading && replayLocations.length === 0 && (
-                <div className="flex items-center gap-2 font-mono text-[11px] text-amber-400">
-                  <AlertTriangle size={12} />
-                  <span>No OpenF1 /location telemetry in this 90s window — try another window or session.</span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Duel Scrubber */}
-          {simMode === "duel" && (
-            <div className="cockpit-surface rounded-lg p-3 space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDuelPlaying((p) => !p)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#e10600] text-white font-mono text-xs font-bold cursor-pointer min-h-[38px]"
-                >
-                  {duelPlaying ? <Pause size={13} /> : <Play size={13} />}
-                  <span>{duelPlaying ? "PAUSE DUEL" : "RACE GHOSTS"}</span>
-                </button>
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="0.5"
-                  value={duelProgress}
-                  onChange={(e) => {
-                    setDuelProgress(Number(e.target.value));
-                    setDuelPlaying(false);
-                  }}
-                  className="flex-1 accent-[#e10600] cursor-pointer"
-                />
-                <span className="font-mono text-xs text-zinc-300 tabular-nums">
-                  {Math.round(duelProgress)}%
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* RIGHT / BOTTOM: MOBILE TABBED TELEMETRY SHEET */}
-        <div className="cockpit-surface rounded-lg p-3 sm:p-4 space-y-3">
-          {simMode === "explorer" && (
-            <div className="space-y-4 font-mono">
-              <div>
-                <span className="text-[10px] text-[#ff4b45] font-bold tracking-widest">
-                  OFFICIAL CIRCUIT DOSSIER
-                </span>
-                <h2 className="text-xl font-black text-white mt-0.5">{activeCircuit.name}</h2>
-                <p className="text-xs text-zinc-400 flex items-center gap-1 mt-1">
-                  <MapPin size={12} className="text-zinc-500" />
-                  {activeCircuit.city}, {activeCircuit.country}
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <div className="p-3 rounded bg-black/40 border border-white/10">
-                  <span className="text-[10px] text-zinc-500 block">TRACK LENGTH</span>
-                  <strong className="text-white text-sm">{activeCircuit.lengthKm} KM</strong>
-                </div>
-                <div className="p-3 rounded bg-black/40 border border-white/10">
-                  <span className="text-[10px] text-zinc-500 block">RACE LAPS</span>
-                  <strong className="text-white text-sm">{activeCircuit.laps} LAPS</strong>
-                </div>
-                <div className="p-3 rounded bg-black/40 border border-white/10">
-                  <span className="text-[10px] text-zinc-500 block">CORNERS / DRS</span>
-                  <strong className="text-white text-sm">
-                    {activeCircuit.corners} Turns · {activeCircuit.drsZones} DRS
-                  </strong>
-                </div>
-                <div className="p-3 rounded bg-black/40 border border-white/10">
-                  <span className="text-[10px] text-zinc-500 block">DOWNFORCE</span>
-                  <strong className="text-[#ffd000] text-sm">{activeCircuit.downforce}</strong>
-                </div>
-              </div>
-              <div className="p-3 rounded bg-black/40 border border-white/10 text-xs">
-                <span className="text-[10px] text-zinc-500 block">LAP RECORD</span>
-                <strong className="text-white">{activeCircuit.record}</strong>
-              </div>
-              <div className="p-3 rounded bg-black/40 border border-white/10 text-xs">
-                <span className="text-[10px] text-zinc-500 block">PIRELLI COMPOUNDS</span>
-                <strong className="text-white">{activeCircuit.tires}</strong>
-              </div>
-            </div>
-          )}
-
-          {simMode === "duel" && (
-            <div className="space-y-4 font-mono">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <select
-                  value={duelDriverA}
-                  onChange={(e) => setDuelDriverA(e.target.value)}
-                  className="bg-black/50 border border-white/15 rounded px-2.5 py-2 text-xs text-white min-h-[40px]"
-                >
-                  {drivers.map((d) => (
-                    <option key={d.driver_number} value={d.driver_number}>
-                      {d.name_acronym} #{d.driver_number}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={duelDriverB}
-                  onChange={(e) => setDuelDriverB(e.target.value)}
-                  className="bg-black/50 border border-white/15 rounded px-2.5 py-2 text-xs text-white min-h-[40px]"
-                >
-                  {drivers.map((d) => (
-                    <option key={d.driver_number} value={d.driver_number}>
-                      {d.name_acronym} #{d.driver_number}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="number"
-                  min={1}
-                  max={78}
-                  value={duelLapNum}
-                  onChange={(e) => setDuelLapNum(Number(e.target.value) || 1)}
-                  className="bg-black/50 border border-white/15 rounded px-2.5 py-2 text-xs text-white min-h-[40px]"
-                  placeholder="Lap #"
-                />
-              </div>
-
-              {(duelLoadingA || duelLoadingB) && (
-                <TireLoader
-                  size="sm"
-                  inline
-                  message={`Loading real OpenF1 car telemetry for Lap ${duelLapNum}...`}
-                />
-              )}
-
-              {/* Live Side-by-Side Real Car Data Readout */}
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { drvNum: duelDriverA, sample: duelSampleA, lap: duelLapWindows.lapA },
-                  { drvNum: duelDriverB, sample: duelSampleB, lap: duelLapWindows.lapB },
-                ].map((side, i) => {
-                  const drv = drivers.find((d) => String(d.driver_number) === String(side.drvNum));
-                  const color = drv?.team_colour ? `#${drv.team_colour}` : "#00e5c8";
-                  return (
-                    <div
-                      key={i}
-                      className="p-3 rounded-lg bg-black/40 border border-white/10"
-                      style={{ borderTop: `3px solid ${color}` }}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-bold text-sm text-white">
-                          {drv?.name_acronym || "—"}
-                        </span>
-                        <span className="text-[10px] text-zinc-400">
-                          {side.lap ? formatLapTime(side.lap.lap_duration) : "No lap"}
-                        </span>
-                      </div>
-                      <div className="space-y-1.5 text-xs tabular-nums">
-                        <div className="flex justify-between">
-                          <span className="text-zinc-500">SPEED</span>
-                          <strong className="text-white">{side.sample?.speed ?? "—"} km/h</strong>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-zinc-500">GEAR / RPM</span>
-                          <strong className="text-[#ffd000]">
-                            G{side.sample?.n_gear ?? "—"} · {side.sample?.rpm ?? "—"}
-                          </strong>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-zinc-500">THROTTLE</span>
-                          <strong className="text-[#00d26a]">{side.sample?.throttle ?? "—"}%</strong>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-zinc-500">BRAKE</span>
-                          <strong className="text-[#ff2a38]">{side.sample?.brake ?? "—"}%</strong>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-zinc-500">DRS</span>
-                          <strong className="text-[#00f5d4]">
-                            {side.sample?.drs >= 10 ? "OPEN" : "CLOSED"}
-                          </strong>
-                        </div>
-                      </div>
-                    </div>
                   );
                 })}
+                {!timingRows.length && (
+                  <div className="p-4 text-center text-zinc-400">
+                    Select a completed race
+                  </div>
+                )}
               </div>
+            )}
+          </div>
+        )}
+      </MapLibre3DTrackMap>
+
+      {/* ── 3. FULL-WIDTH RACE TIMELINE & COLOR-CODED HIGHLIGHTS ── */}
+      {simMode === "replay" && (
+        <section className="cockpit-surface p-4 sm:p-5 space-y-4">
+          {/* Playback + Lap Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveLap((l) => Math.max(1, l - 1));
+                  setPlayheadPct(0);
+                }}
+                className="p-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white cursor-pointer"
+                title="Previous Lap"
+              >
+                <SkipBack size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsPlaying((p) => !p)}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#e10600] hover:bg-[#c80500] text-white text-xs font-semibold cursor-pointer min-h-[38px]"
+              >
+                {isPlaying ? <Pause size={13} /> : <Play size={13} />}
+                <span>{isPlaying ? "Pause" : "Play Lap"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveLap((l) => Math.min(totalLaps, l + 1));
+                  setPlayheadPct(0);
+                }}
+                className="p-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white cursor-pointer"
+                title="Next Lap"
+              >
+                <SkipForward size={14} />
+              </button>
+
+              {[1, 2, 4].map((spd) => (
+                <button
+                  key={spd}
+                  type="button"
+                  onClick={() => setPlaybackRate(spd)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold cursor-pointer ${
+                    playbackRate === spd ? "bg-[#e10600] text-white" : "bg-white/[0.04] text-zinc-400"
+                  }`}
+                >
+                  {spd}x
+                </button>
+              ))}
             </div>
+
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-zinc-400">Lap</span>
+              <select
+                value={activeLap}
+                onChange={(e) => {
+                  setActiveLap(Number(e.target.value));
+                  setPlayheadPct(0);
+                }}
+                className="bg-white/[0.05] rounded-lg px-2.5 py-1.5 text-white font-mono"
+              >
+                {Array.from({ length: totalLaps }, (_, i) => i + 1).map((lapNum) => (
+                  <option key={lapNum} value={lapNum}>
+                    Lap {lapNum} / {totalLaps}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Current Lap Scrubber */}
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-zinc-400 shrink-0 font-mono">
+              Lap {activeLap}
+            </span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="0.5"
+              value={playheadPct}
+              onChange={(e) => {
+                setPlayheadPct(Number(e.target.value));
+                setIsPlaying(false);
+              }}
+              className="w-full accent-[#e10600] cursor-pointer"
+            />
+            <span className="font-mono text-xs text-zinc-300 shrink-0 tabular-nums">
+              {Math.round(playheadPct)}%
+            </span>
+          </div>
+
+          {locationsLoading && (
+            <TireLoader size="sm" inline message={`Loading Lap ${activeLap} telemetry...`} />
           )}
 
-          {simMode === "replay" && (
-            <>
-              {/* Sheet Sub-Tabs */}
-              <div className="flex items-center gap-1 p-1 rounded bg-black/40 border border-white/10">
-                {[
-                  { key: "timing", label: "TIMING TOWER", icon: Gauge },
-                  { key: "radio", label: "TEAM RADIO", icon: Radio },
-                  { key: "flags", label: "RACE CONTROL", icon: Flag },
-                ].map((t) => (
+          {/* Full-Race Highlight Timeline Bar */}
+          <div className="space-y-2 pt-2 border-t border-white/[0.05]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-white">
+                Race Highlights Timeline
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {Object.entries(HIGHLIGHT_COLORS).map(([key, cfg]) => (
                   <button
-                    key={t.key}
+                    key={key}
                     type="button"
-                    onClick={() => setMobileSheetTab(t.key)}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded font-mono text-[11px] font-bold cursor-pointer min-h-[38px] ${
-                      mobileSheetTab === t.key
-                        ? "bg-white/15 text-white"
-                        : "text-zinc-400 hover:text-white"
+                    onClick={() => setHighlightFilter((f) => (f === key ? "all" : key))}
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-opacity ${
+                      highlightFilter === "all" || highlightFilter === key
+                        ? "bg-white/[0.06] text-zinc-200"
+                        : "bg-white/[0.02] text-zinc-500 opacity-50"
                     }`}
                   >
-                    <t.icon size={12} />
-                    <span>{t.label}</span>
+                    <span
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: cfg.color }}
+                    />
+                    <span>{cfg.label}</span>
                   </button>
                 ))}
               </div>
+            </div>
 
-              {mobileSheetTab === "timing" && (
-                <div className="max-h-[420px] overflow-y-auto divide-y divide-white/5 font-mono text-xs">
-                  {timingRows.map((row) => {
-                    const tire = row.compound ? TIRE_BADGE[row.compound.toUpperCase()] : null;
-                    const isSelected = String(selectedDriverNum) === String(row.driverNumber);
-                    return (
-                      <button
-                        key={row.driverNumber}
-                        type="button"
-                        onClick={() =>
-                          setSelectedDriverNum(isSelected ? null : row.driverNumber)
-                        }
-                        className={`w-full flex items-center justify-between px-2.5 py-2 text-left transition-colors cursor-pointer min-h-[42px] ${
-                          isSelected ? "bg-white/10" : "hover:bg-white/5"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-6 text-zinc-400 font-bold tabular-nums">
-                            {row.position < 99 ? `P${row.position}` : "—"}
-                          </span>
-                          <span
-                            className="w-1 h-4 rounded-full shrink-0"
-                            style={{ backgroundColor: row.color }}
-                          />
-                          <span className="font-bold text-white">{row.acronym}</span>
-                          <span className="text-[10px] text-zinc-500 truncate hidden sm:inline">
-                            {row.teamName}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
-                          {tire && (
-                            <span
-                              className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black"
-                              style={{ color: tire.color, backgroundColor: tire.bg }}
-                              title={row.compound}
-                            >
-                              {tire.label}
-                            </span>
-                          )}
-                          <span className="text-zinc-300 text-[11px]">
-                            {formatLapTime(row.lapTime)}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                  {!timingRows.length && (
-                    <p className="py-8 text-center text-zinc-500">
-                      Select a completed or live session to load real timing.
-                    </p>
-                  )}
-                </div>
-              )}
+            {/* Interactive Highlight Track */}
+            <div className="relative h-7 bg-white/[0.04] rounded-lg overflow-hidden">
+              {/* Overall race progress fill */}
+              <div
+                className="absolute top-0 bottom-0 left-0 bg-[#e10600]/25 pointer-events-none"
+                style={{ width: `${raceProgressPct}%` }}
+              />
+              {/* Color-coded highlight pins */}
+              {filteredHighlights.slice(0, 120).map((hl) => (
+                <button
+                  key={hl.id}
+                  type="button"
+                  onClick={() => jumpToHighlight(hl)}
+                  title={`Lap ${hl.lap}: ${hl.title}`}
+                  className="absolute top-1 bottom-1 w-1.5 rounded-full hover:scale-y-125 transition-transform cursor-pointer"
+                  style={{
+                    left: `${hl.pct}%`,
+                    backgroundColor: hl.color,
+                  }}
+                />
+              ))}
+            </div>
 
-              {mobileSheetTab === "radio" && (
-                <div className="max-h-[420px] overflow-y-auto space-y-2 font-mono text-xs">
-                  {teamRadio.slice(-30).reverse().map((clip, i) => {
-                    const drv = drivers.find(
-                      (d) => String(d.driver_number) === String(clip.driver_number)
-                    );
-                    const isPlayingClip = activeAudioUrl === clip.recording_url;
-                    return (
-                      <div
-                        key={clip.recording_url || i}
-                        className="p-2.5 rounded bg-black/40 border border-white/10 flex items-center justify-between gap-2"
-                      >
-                        <div>
-                          <span className="font-bold text-white">
-                            {drv?.name_acronym || `#${clip.driver_number}`}
-                          </span>
-                          <span className="text-[10px] text-zinc-500 block">
-                            {clip.date ? new Date(clip.date).toLocaleTimeString() : ""}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => playRadioClip(clip.recording_url)}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-[11px] font-bold cursor-pointer min-h-[36px] ${
-                            isPlayingClip
-                              ? "bg-[#e10600] text-white"
-                              : "bg-white/10 hover:bg-white/15 text-white"
-                          }`}
-                        >
-                          <Volume2 size={12} />
-                          <span>{isPlayingClip ? "PLAYING" : "PLAY MP3"}</span>
-                        </button>
-                      </div>
-                    );
-                  })}
-                  {!teamRadio.length && (
-                    <p className="py-8 text-center text-zinc-500">
-                      No OpenF1 team radio recordings available for this session.
-                    </p>
-                  )}
-                </div>
-              )}
+            {/* Scrollable Highlight Chips */}
+            {filteredHighlights.length > 0 && (
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                {filteredHighlights.slice(0, 24).map((hl) => (
+                  <button
+                    key={hl.id}
+                    type="button"
+                    onClick={() => jumpToHighlight(hl)}
+                    className="shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] text-xs text-zinc-200 cursor-pointer"
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: hl.color }}
+                    />
+                    <span className="font-mono text-[11px] text-zinc-400">L{hl.lap}</span>
+                    <span className="truncate max-w-[180px]">{hl.title}</span>
+                    {hl.audioUrl && (
+                      <Volume2
+                        size={11}
+                        className={activeAudioUrl === hl.audioUrl ? "text-[#e10600]" : "text-zinc-400"}
+                      />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
-              {mobileSheetTab === "flags" && (
-                <div className="max-h-[420px] overflow-y-auto space-y-2 font-mono text-xs">
-                  {raceControl.slice(-40).reverse().map((msg, i) => (
-                    <div
-                      key={i}
-                      className="p-2.5 rounded bg-black/40 border border-white/10 space-y-1"
-                    >
-                      <div className="flex items-center justify-between text-[10px]">
-                        <span className="font-bold text-[#ffd000]">
-                          {msg.flag || msg.category || "RACE CONTROL"}
-                        </span>
-                        <span className="text-zinc-500">
-                          {msg.lap_number ? `LAP ${msg.lap_number}` : ""}
-                        </span>
-                      </div>
-                      <p className="text-zinc-200 text-[11px] leading-snug">{msg.message}</p>
+      {/* ── 4. BOTTOM DRIVER TELEMETRY & COMPARISON DECK ── */}
+      {simMode === "replay" ? (
+        <section className="cockpit-surface p-5 sm:p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-white flex items-center gap-2">
+                <Activity size={16} className="text-[#e10600]" />
+                <span>Driver Inputs & Telemetry Comparison · Lap {activeLap}</span>
+              </h2>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Select two drivers to compare real speed traces and live pedal/gear inputs
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={compareDriverA}
+                onChange={(e) => setCompareDriverA(e.target.value)}
+                className="bg-white/[0.05] rounded-lg px-3 py-2 text-xs text-white"
+              >
+                {drivers.map((d) => (
+                  <option key={d.driver_number} value={d.driver_number}>
+                    {d.name_acronym} — {d.full_name}
+                  </option>
+                ))}
+              </select>
+              <span className="text-xs text-zinc-500">vs</span>
+              <select
+                value={compareDriverB}
+                onChange={(e) => setCompareDriverB(e.target.value)}
+                className="bg-white/[0.05] rounded-lg px-3 py-2 text-xs text-white"
+              >
+                {drivers.map((d) => (
+                  <option key={d.driver_number} value={d.driver_number}>
+                    {d.name_acronym} — {d.full_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.4fr] gap-5 items-start">
+            {/* Live Driver Input Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+              {[
+                { drv: driverAObj, sample: sampleA },
+                { drv: driverBObj, sample: sampleB },
+              ].map((item, idx) => {
+                const color = item.drv?.team_colour ? `#${item.drv.team_colour}` : "#e10600";
+                return (
+                  <div
+                    key={idx}
+                    className="p-4 rounded-xl bg-white/[0.03] space-y-3"
+                    style={{ borderLeft: `3px solid ${color}` }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-white">
+                        {item.drv?.full_name || item.drv?.name_acronym || "Driver"}
+                      </span>
+                      <span className="font-mono text-xs text-zinc-400">
+                        G{item.sample?.n_gear ?? "—"} · {item.sample?.speed ?? "—"} km/h
+                      </span>
                     </div>
-                  ))}
-                  {!raceControl.length && (
-                    <p className="py-8 text-center text-zinc-500">
-                      No FIA Race Control messages for this session.
-                    </p>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
+
+                    <div className="space-y-2 text-xs">
+                      <div>
+                        <div className="flex justify-between text-zinc-400 mb-1">
+                          <span>Throttle</span>
+                          <span className="font-mono text-white">{item.sample?.throttle ?? 0}%</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-white/[0.07] overflow-hidden">
+                          <div
+                            className="h-full bg-emerald-500 transition-all duration-100"
+                            style={{ width: `${item.sample?.throttle ?? 0}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="flex justify-between text-zinc-400 mb-1">
+                          <span>Brake</span>
+                          <span className="font-mono text-white">{item.sample?.brake ?? 0}%</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-white/[0.07] overflow-hidden">
+                          <div
+                            className="h-full bg-[#e10600] transition-all duration-100"
+                            style={{ width: `${item.sample?.brake ?? 0}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Speed Trace Comparison Chart */}
+            <div className="p-4 rounded-xl bg-white/[0.03] h-[250px]">
+              <Line
+                data={telemetryChartData}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  animation: false,
+                  plugins: {
+                    legend: { labels: { color: "#a1a1aa", font: { size: 11 } } },
+                  },
+                  scales: {
+                    x: { ticks: { color: "#71717a", maxTicksLimit: 8 }, grid: { display: false } },
+                    y: {
+                      ticks: { color: "#71717a" },
+                      grid: { color: "rgba(255,255,255,0.05)" },
+                      title: { display: true, text: "km/h", color: "#71717a" },
+                    },
+                  },
+                }}
+              />
+            </div>
+          </div>
+        </section>
+      ) : (
+        /* Explorer Circuit Dossier */
+        <section className="cockpit-surface p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <div>
+              <h2 className="text-xl font-bold text-white">{activeCircuit.name}</h2>
+              <p className="text-xs text-zinc-400 flex items-center gap-1 mt-1">
+                <MapPin size={12} /> {activeCircuit.city}, {activeCircuit.country}
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+            {[
+              { label: "Length", val: `${activeCircuit.lengthKm} km` },
+              { label: "Laps", val: `${activeCircuit.laps}` },
+              { label: "Corners / DRS", val: `${activeCircuit.corners} / ${activeCircuit.drsZones}` },
+              { label: "Downforce", val: activeCircuit.downforce },
+              { label: "Lap Record", val: activeCircuit.record },
+            ].map((item) => (
+              <div key={item.label} className="p-3.5 rounded-xl bg-white/[0.03]">
+                <span className="text-zinc-500 block">{item.label}</span>
+                <span className="font-semibold text-white text-sm mt-0.5 block">{item.val}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 };
