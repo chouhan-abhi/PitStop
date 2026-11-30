@@ -17,14 +17,14 @@ const TrapeziumTyre = ({ width, height, delayMs }) => (
     style={{ animationDelay: `${delayMs}ms` }}
     aria-hidden="true"
   >
-    {/* Outer red F1 tyre trapezium silhouette */}
+    {/* Outer red F1 tyre slanted silhouette with diagonally opposite stretched corners */}
     <path
-      d="M1.5 1.5H22.5L18.5 36.5H5.5L1.5 1.5Z"
+      d="M7.5 1.5H22.5L16.5 36.5H1.5L7.5 1.5Z"
       fill="#E10600"
     />
-    {/* Subtle tread groove */}
+    {/* Subtle diagonal tread groove */}
     <path
-      d="M7 7H17L15.5 31H8.5L7 7Z"
+      d="M10.5 7H17.5L13.5 31H6.5L10.5 7Z"
       fill="#000000"
       fillOpacity="0.24"
     />
