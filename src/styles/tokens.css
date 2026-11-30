@@ -1,29 +1,42 @@
 :root {
   color-scheme: dark;
 
-  /* ─── Core Surface Tiers ──────────────────────────────── */
-  --md-surface-dim:               #050508;
-  --md-surface:                   #09090f;
-  --md-surface-container-low:     #0d0f18;
-  --md-surface-container:         #111420;
-  --md-surface-container-high:    #171b2c;
-  --md-surface-container-highest: #1d2237;
+  /* ─── Core Surface Tiers (Minimal Matte Obsidian) ─────── */
+  --md-surface-dim:               #070709;
+  --md-surface:                   #09090b;
+  --md-surface-container-low:     #0e0e11;
+  --md-surface-container:         #111114;
+  --md-surface-container-high:    #18181b;
+  --md-surface-container-highest: #1f1f24;
+
+  /* ─── Minimal UI Semantic Tokens ─────────────────────── */
+  --ui-bg:             #09090b;
+  --ui-surface:        #111114;
+  --ui-surface-subtle: #18181b;
+  --ui-surface-hover:  #1f1f24;
+  --ui-border:         rgba(255, 255, 255, 0.06);
+  --ui-border-strong:  rgba(255, 255, 255, 0.12);
+  --ui-text:           #f4f4f5;
+  --ui-text-secondary: #a1a1aa;
+  --ui-text-muted:     #71717a;
+  --ui-accent:         #e10600;
+  --ui-accent-soft:    rgba(225, 6, 0, 0.12);
 
   /* ─── Text & Borders ─────────────────────────────────── */
-  --md-on-surface:         #e8eaf0;
-  --md-on-surface-variant: #6b7590;
-  --md-outline:            #252c40;
-  --md-outline-variant:    rgba(255, 255, 255, 0.07);
+  --md-on-surface:         #f4f4f5;
+  --md-on-surface-variant: #a1a1aa;
+  --md-outline:            rgba(255, 255, 255, 0.1);
+  --md-outline-variant:    rgba(255, 255, 255, 0.06);
 
-  /* ─── Primary = Cyan Telemetry ───────────────────────── */
-  --md-primary:            #00e5c8;
-  --md-on-primary:         #000d0b;
-  --md-primary-container:  #003d35;
-  --md-on-primary-container: #80fff0;
-  --md-secondary:          #7ecdc3;
-  --md-on-secondary:       #00201d;
-  --md-secondary-container: #003d35;
-  --md-on-secondary-container: #80fff0;
+  /* ─── Primary = Crisp White / Minimal Crimson ────────── */
+  --md-primary:            #f4f4f5;
+  --md-on-primary:         #09090b;
+  --md-primary-container:  #27272a;
+  --md-on-primary-container: #f4f4f5;
+  --md-secondary:          #a1a1aa;
+  --md-on-secondary:       #09090b;
+  --md-secondary-container: #18181b;
+  --md-on-secondary-container: #e4e4e7;
 
   /* ─── State Layers ───────────────────────────────────── */
   --state-hover:   0.08;

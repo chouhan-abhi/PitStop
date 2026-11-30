@@ -449,21 +449,21 @@ export const TrackSimPage = ({ year = "2026" }) => {
       <audio ref={audioRef} onEnded={() => setActiveAudioUrl(null)} className="hidden" />
 
       {/* ── TOP HEADER & MODE SWITCHER ── */}
-      <div className="cockpit-surface rounded-lg p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="cockpit-surface p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06]">
           {[
-            { key: "replay", label: "20-CAR REPLAY", icon: Users },
-            { key: "duel", label: "GHOST LAP DUEL", icon: GitCompare },
-            { key: "explorer", label: "24-CIRCUIT EXPLORER", icon: Compass },
+            { key: "replay", label: "20-Car Replay", icon: Users },
+            { key: "duel", label: "Ghost Duel", icon: GitCompare },
+            { key: "explorer", label: "Circuits", icon: Compass },
           ].map((m) => (
             <button
               key={m.key}
               type="button"
               onClick={() => setSimMode(m.key)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded font-mono text-xs font-bold transition-colors cursor-pointer min-h-[40px] ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer min-h-[38px] ${
                 simMode === m.key
-                  ? "bg-[#e10600] text-white"
-                  : "bg-black/40 text-zinc-400 hover:text-white border border-white/10"
+                  ? "bg-white text-black font-semibold shadow-sm"
+                  : "text-zinc-400 hover:text-white"
               }`}
             >
               <m.icon size={13} />
@@ -477,7 +477,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
           <select
             value={explorerCircuitId}
             onChange={(e) => setExplorerCircuitId(e.target.value)}
-            className="bg-black/50 border border-white/15 rounded px-3 py-2 font-mono text-xs text-white min-h-[40px]"
+            className="bg-white/[0.04] border border-white/10 rounded-lg px-3 py-2 text-xs text-white min-h-[40px]"
           >
             {CIRCUITS_CATALOG.map((c) => (
               <option key={c.id} value={c.id}>
@@ -494,7 +494,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
                 setSelectedSessionKey("");
                 setIsPlaying(false);
               }}
-              className="bg-black/50 border border-white/15 rounded px-2.5 py-2 font-mono text-xs text-white min-h-[40px] max-w-[220px]"
+              className="bg-white/[0.04] border border-white/10 rounded-lg px-3 py-2 text-xs text-white min-h-[40px] max-w-[220px]"
             >
               {completedOrLiveMeetings.map((m) => (
                 <option key={m.meeting_key} value={m.meeting_key}>
@@ -511,7 +511,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
                 setPlayheadPct(0);
               }}
               disabled={sessionsLoading}
-              className="bg-black/50 border border-white/15 rounded px-2.5 py-2 font-mono text-xs text-white min-h-[40px]"
+              className="bg-white/[0.04] border border-white/10 rounded-lg px-3 py-2 text-xs text-white min-h-[40px]"
             >
               {sessions.map((s) => (
                 <option key={s.session_key} value={s.session_key}>
@@ -523,23 +523,23 @@ export const TrackSimPage = ({ year = "2026" }) => {
         )}
       </div>
 
-      {/* ── REAL WEATHER STRIP (when session weather exists) ── */}
+      {/* ── REAL WEATHER STRIP (minimal quiet bar) ── */}
       {simMode !== "explorer" && latestWeather && (
-        <div className="flex flex-wrap items-center gap-4 px-3 py-2 rounded-lg bg-black/40 border border-white/10 font-mono text-[11px] text-zinc-300">
-          <span className="text-[#00e5c8] font-bold">TRACKSIDE WEATHER</span>
-          <span className="flex items-center gap-1">
-            <Thermometer size={12} className="text-amber-400" />
-            TRACK <strong>{latestWeather.track_temperature}°C</strong> · AIR{" "}
-            <strong>{latestWeather.air_temperature}°C</strong>
+        <div className="flex flex-wrap items-center gap-5 px-4 py-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs text-zinc-400">
+          <span className="font-medium text-zinc-200">Trackside Weather</span>
+          <span className="flex items-center gap-1.5">
+            <Thermometer size={13} className="text-zinc-500" />
+            Track <strong className="text-zinc-100">{latestWeather.track_temperature}°C</strong> · Air{" "}
+            <strong className="text-zinc-100">{latestWeather.air_temperature}°C</strong>
           </span>
-          <span className="flex items-center gap-1">
-            <Wind size={12} className="text-cyan-400" />
-            WIND <strong>{latestWeather.wind_speed} m/s</strong>
+          <span className="flex items-center gap-1.5">
+            <Wind size={13} className="text-zinc-500" />
+            Wind <strong className="text-zinc-100">{latestWeather.wind_speed} m/s</strong>
           </span>
-          <span className="flex items-center gap-1">
-            <Droplets size={12} className="text-blue-400" />
-            HUMIDITY <strong>{latestWeather.humidity}%</strong> · RAIN{" "}
-            <strong>{latestWeather.rainfall ? "YES" : "DRY"}</strong>
+          <span className="flex items-center gap-1.5">
+            <Droplets size={13} className="text-zinc-500" />
+            Humidity <strong className="text-zinc-100">{latestWeather.humidity}%</strong> ·{" "}
+            <strong className="text-zinc-100">{latestWeather.rainfall ? "Wet" : "Dry"}</strong>
           </span>
         </div>
       )}

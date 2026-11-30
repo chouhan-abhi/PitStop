@@ -631,13 +631,15 @@ button, input, select, textarea {
 
 /* ─── Modern Matte Sports Card & Surface Styling ─────────── */
 .carbon-bg {
-  background-color: #09090b;
+  background-color: var(--ui-bg);
 }
 
 .cockpit-surface {
-  background-color: #111216;
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background-color: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 14px;
+  transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes revLimitFlash {

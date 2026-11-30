@@ -269,7 +269,7 @@ export const LeafletTrackMap = ({
   };
 
   return (
-    <div className={`relative w-full ${heightClass} rounded-lg overflow-hidden border border-white/10 bg-[#07090d]`}>
+    <div className={`relative w-full ${heightClass} rounded-xl overflow-hidden border border-white/[0.08] bg-[#09090b]`}>
       <div ref={containerRef} className="w-full h-full z-0" />
 
       {/* Top-right Map Style & Recenter Controls */}
@@ -278,11 +278,11 @@ export const LeafletTrackMap = ({
           <button
             type="button"
             onClick={() => setMapStyle((s) => (s === "dark" ? "satellite" : "dark"))}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#07090d]/90 hover:bg-[#121622] border border-white/15 text-[11px] font-mono font-bold text-white cursor-pointer"
-            title="Switch between Dark Telemetry Map and Satellite Imagery"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#111114]/90 hover:bg-[#18181b] border border-white/10 text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
+            title="Switch between Dark Map and Satellite Imagery"
           >
-            <Layers size={12} className="text-[#00e5c8]" />
-            <span>{mapStyle === "dark" ? "SATELLITE" : "DARK MAP"}</span>
+            <Layers size={12} className="text-zinc-400" />
+            <span>{mapStyle === "dark" ? "Satellite" : "Map"}</span>
           </button>
           <button
             type="button"
