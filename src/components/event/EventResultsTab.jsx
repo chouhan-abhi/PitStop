@@ -23,7 +23,11 @@ const SessionResultsTable = ({ session, sessionIndex, totalSessions, driversByNu
     {
       key: "pos",
       label: "Pos",
-      render: (row) => row.finalPosition ?? row.position,
+      render: (row) => (
+        <span className="font-mono font-bold text-zinc-200 tabular-nums">
+          {row.finalPosition ?? row.position ?? "—"}
+        </span>
+      ),
     },
     {
       key: "driver",
@@ -35,6 +39,7 @@ const SessionResultsTable = ({ session, sessionIndex, totalSessions, driversByNu
             driver={full || row}
             position={row.finalPosition ?? row.position}
             startPosition={row.startingPosition ?? row.starting_grid_position}
+            showPosition={false}
           />
         );
       },

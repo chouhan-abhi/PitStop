@@ -10,6 +10,7 @@ const DriverRow = ({
   startPosition,
   points,
   showPoints = false,
+  showPosition = true,
   large = false,
   className = "",
 }) => {
@@ -19,9 +20,11 @@ const DriverRow = ({
 
   return (
     <div className={`flex items-center gap-3 min-w-0 ${className}`}>
-      <span className="md3-title-md w-8 text-center tabular-nums text-[var(--md-on-surface-variant)] font-mono shrink-0">
-        {final ?? "—"}
-      </span>
+      {showPosition && (
+        <span className="md3-title-md w-8 text-center tabular-nums text-[var(--md-on-surface-variant)] font-mono shrink-0">
+          {final ?? "—"}
+        </span>
+      )}
       <DriverAvatar
         driver={driver}
         size={large ? "md" : "sm"}
