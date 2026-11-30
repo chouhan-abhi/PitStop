@@ -1,23 +1,21 @@
-import React, { useMemo, useState } from "react";
+// src/components/EventDetails.jsx
+import React, { useMemo, useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
 import { usePositions } from "./Drivers/usePositions";
 import { useEvents } from "./Events/useEvents";
 import { useDriverRegistry } from "../common/drivers/useDriverRegistry";
 import { useStints } from "./Drivers/useStints";
 import { buildDriversByNumber, enrichDriversWithPositions } from "../common/drivers/driverRegistry";
-import { processSessionsData } from "../common/utils/dataProcessing";
-import { getLatestPositionsForDrivers } from "../common/utils/dataProcessing";
+import { processSessionsData, getLatestPositionsForDrivers } from "../common/utils/dataProcessing";
 
 import DataStatusBanner from "./ui/DataStatusBanner";
 import Button from "./ui/Button";
 import Tabs from "./ui/Tabs";
-import LoadingState from "./ui/LoadingState";
-import { SkeletonTable } from "./ui/Skeleton";
-
+import TireLoader from "./Common/TireLoader";
 import EventWeekendHeader from "./event/EventWeekendHeader";
-import WeekendSummary from "./Common/WeekendSummary";
+import LastRaceSummary from "./LastRaceSummary";
 
 const EventResultsTab = React.lazy(() => import("./event/EventResultsTab"));
 const EventPaceTab = React.lazy(() => import("./event/EventPaceTab"));
@@ -42,7 +40,9 @@ export const EventDetails = ({ year }) => {
   const navigate = useNavigate();
   const meetingKeyNumber = Number(meetingKey);
   const hasValidMeetingKey = Number.isFinite(meetingKeyNumber);
+
   const [activeTab, setActiveTab] = useState("results");
+  const [selectedSessionKey, setSelectedSessionKey] = useState(null);
 
   const {
     data: allPositionsRaw,
@@ -85,12 +85,20 @@ export const EventDetails = ({ year }) => {
 
   const latestSessionKey = sortedSessions[0]?.session_key || null;
 
+  useEffect(() => {
+    if (latestSessionKey && !sortedSessions.some((s) => String(s.session_key) === String(selectedSessionKey))) {
+      setSelectedSessionKey(latestSessionKey);
+    }
+  }, [latestSessionKey, sortedSessions, selectedSessionKey]);
+
+  const activeSessionKey = selectedSessionKey || latestSessionKey;
+
   const {
     data: allDriversRaw,
     dataMeta: driversMeta,
     isError: driversError,
     error: driversErrObj,
-  } = useDriverRegistry(meetingKey, latestSessionKey, {
+  } = useDriverRegistry(meetingKey, activeSessionKey, {
     year: currentEventYear,
     enabled: Boolean(currentEventYear),
   });
@@ -99,25 +107,13 @@ export const EventDetails = ({ year }) => {
   const driversByNumber = useMemo(() => buildDriversByNumber(driversList), [driversList]);
 
   const driversWithPositions = useMemo(() => {
-    if (!latestSessionKey || !positionsList.length) return driversList;
-    const latestPositions = getLatestPositionsForDrivers(positionsList, latestSessionKey);
+    if (!activeSessionKey || !positionsList.length) return driversList;
+    const latestPositions = getLatestPositionsForDrivers(positionsList, activeSessionKey);
     return enrichDriversWithPositions(driversList, latestPositions);
-  }, [driversList, latestSessionKey, positionsList]);
+  }, [driversList, activeSessionKey, positionsList]);
 
-  const raceWinner = useMemo(() => {
-    const raceSession = sortedSessions.find((s) =>
-      (s.session_name || "").toLowerCase().includes("race")
-    ) || sortedSessions[0];
-    if (!raceSession) return null;
-    const p1 = Object.values(raceSession.drivers || {}).find(
-      (d) => (d.finalPosition ?? d.position) === 1
-    );
-    if (!p1) return null;
-    return driversByNumber.get(Number(p1.driver_number)) || p1;
-  }, [sortedSessions, driversByNumber]);
-
-  const { data: stintsData, isLoading: stintsLoading } = useStints(latestSessionKey, {
-    enabled: Boolean(latestSessionKey),
+  const { data: stintsData, isLoading: stintsLoading } = useStints(activeSessionKey, {
+    enabled: Boolean(activeSessionKey),
   });
 
   const stintsByDriver = useMemo(() => {
@@ -152,92 +148,122 @@ export const EventDetails = ({ year }) => {
   }, [driversMeta, errorObj?.message, eventsMeta, isError, positionsMeta]);
 
   if (isLoading) {
-    return <LoadingState message="Loading event details..." className="min-h-[50vh]" />;
+    return <TireLoader size="lg" message="Loading event details..." className="min-h-[50vh]" />;
   }
 
   if (isError && !hasSomeData) {
     return (
-      <div className="app-shell py-10 text-center text-[var(--danger)]">
+      <div className="app-shell py-10 text-center text-red-400 text-sm">
         Error: {errorObj?.message || "Failed to load event details."}
       </div>
     );
   }
 
-  if (!hasValidMeetingKey) {
+  if (!hasValidMeetingKey || !currentEvent) {
     return (
       <div className="app-shell py-10 text-center space-y-4">
-        <p className="text-[var(--text-primary)]">Invalid event identifier.</p>
-        <Button variant="filled" onClick={() => navigate("/")}>Back to Home</Button>
-      </div>
-    );
-  }
-
-  if (!currentEvent) {
-    return (
-      <div className="app-shell py-10 text-center space-y-4">
-        <p className="text-[var(--text-primary)]">Event not found.</p>
-        <Button variant="filled" onClick={() => navigate("/")}>Back to Home</Button>
+        <p className="text-zinc-300 text-sm">
+          {!hasValidMeetingKey ? "Invalid event identifier." : "Event not found."}
+        </p>
+        <Button variant="filled" onClick={() => navigate("/calendar")}>
+          Back to Calendar
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="app-shell py-4 lg:py-8 space-y-5">
+    <div className="app-shell py-5 sm:py-8 space-y-6 max-w-6xl mx-auto">
       <DataStatusBanner meta={combinedMeta} />
 
-      <button
-        onClick={() => navigate("/")}
-        className="flex items-center gap-1 font-sans text-sm font-semibold text-[var(--md-primary)] hover:text-white transition-colors cursor-pointer py-1.5 self-start"
-        style={{ background: "none", border: "none", outline: "none", minHeight: "44px" }}
-      >
-        <ChevronLeft size={18} />
-        Back
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="inline-flex items-center gap-1 text-sm font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer min-h-[40px]"
+        >
+          <ChevronLeft size={16} />
+          <span>Back</span>
+        </button>
 
-      <EventWeekendHeader event={currentEvent} winner={raceWinner} />
+        {/* Session Switcher */}
+        {sortedSessions.length > 1 && (
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white/[0.03]">
+            {sortedSessions.map((sess) => {
+              const active = String(sess.session_key) === String(activeSessionKey);
+              return (
+                <button
+                  key={sess.session_key}
+                  type="button"
+                  onClick={() => setSelectedSessionKey(sess.session_key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                    active ? "bg-white text-black" : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  {sess.session_name}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
-      <WeekendSummary event={currentEvent} positions={driversWithPositions} />
+      {/* Hero: Real Circuit Map + Specs + Weather */}
+      <EventWeekendHeader event={currentEvent} />
 
-      <Tabs tabs={EVENT_TABS} activeKey={activeTab} onChange={setActiveTab} />
+      {/* Graphical Podium + Fastest Lap / Speed / Overtakes / DOTD */}
+      <LastRaceSummary
+        event={currentEvent}
+        sessionKey={latestSessionKey}
+        driversWithPositions={driversWithPositions}
+        rawPositions={positionsList}
+      />
 
-      <React.Suspense fallback={<SkeletonTable rows={8} />}>
-        {activeTab === "results" && (
-          <EventResultsTab sortedSessions={sortedSessions} driversByNumber={driversByNumber} />
-        )}
-        {activeTab === "pace" && (
-          <EventPaceTab sessionKey={latestSessionKey} meetingKey={meetingKey} year={year} />
-        )}
-        {activeTab === "stints" && (
-          <EventStintsTab
-            stintsByDriver={stintsByDriver}
-            driversWithPositions={driversWithPositions}
-            stintsLoading={stintsLoading}
-          />
-        )}
-        {activeTab === "compare" && (
-          <EventCompareTab sessionKey={latestSessionKey} meetingKey={meetingKey} year={year} />
-        )}
-        {activeTab === "pit-strategy" && (
-          <EventPitStrategyTab
-            sessionKey={latestSessionKey}
-            allDrivers={driversWithPositions}
-            stintsByDriver={stintsByDriver}
-          />
-        )}
-        {activeTab === "team-radio" && (
-          <EventRadioTab
-            meetingKey={meetingKey}
-            allDrivers={driversWithPositions}
-          />
-        )}
-        {activeTab === "telemetry" && (
-          <EventTelemetryTab
-            sessionKey={latestSessionKey}
-            allDrivers={driversWithPositions}
-            year={year}
-          />
-        )}
-      </React.Suspense>
+      {/* Clean Tabbed Deep Dive */}
+      <div className="space-y-4">
+        <Tabs tabs={EVENT_TABS} activeKey={activeTab} onChange={setActiveTab} />
+
+        <React.Suspense fallback={<TireLoader size="md" message="Loading session analytics..." />}>
+          {activeTab === "results" && (
+            <EventResultsTab sortedSessions={sortedSessions} driversByNumber={driversByNumber} />
+          )}
+          {activeTab === "pace" && (
+            <EventPaceTab sessionKey={activeSessionKey} meetingKey={meetingKey} year={year} />
+          )}
+          {activeTab === "stints" && (
+            <EventStintsTab
+              stintsByDriver={stintsByDriver}
+              driversWithPositions={driversWithPositions}
+              stintsLoading={stintsLoading}
+            />
+          )}
+          {activeTab === "compare" && (
+            <EventCompareTab sessionKey={activeSessionKey} meetingKey={meetingKey} year={year} />
+          )}
+          {activeTab === "pit-strategy" && (
+            <EventPitStrategyTab
+              sessionKey={activeSessionKey}
+              allDrivers={driversWithPositions}
+              stintsByDriver={stintsByDriver}
+            />
+          )}
+          {activeTab === "team-radio" && (
+            <EventRadioTab
+              meetingKey={meetingKey}
+              allDrivers={driversWithPositions}
+            />
+          )}
+          {activeTab === "telemetry" && (
+            <EventTelemetryTab
+              sessionKey={activeSessionKey}
+              allDrivers={driversWithPositions}
+              year={year}
+            />
+          )}
+        </React.Suspense>
+      </div>
     </div>
   );
 };
+
+export default EventDetails;
