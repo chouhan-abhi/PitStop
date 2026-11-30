@@ -13,11 +13,12 @@ import {
   Thermometer,
   Wind,
   Droplets,
-  Loader2,
   Volume2,
   MapPin,
   AlertTriangle,
 } from "lucide-react";
+
+import TireLoader from "../Common/TireLoader";
 
 import { requestJson } from "../../common/api/httpClient";
 import { useEvents } from "../Events/useEvents";
@@ -639,10 +640,11 @@ export const TrackSimPage = ({ year = "2026" }) => {
               </div>
 
               {locationsLoading && (
-                <div className="flex items-center gap-2 font-mono text-[11px] text-[#00e5c8]">
-                  <Loader2 size={12} className="animate-spin" />
-                  <span>Fetching real OpenF1 GPS coordinates for 20 cars...</span>
-                </div>
+                <TireLoader
+                  size="sm"
+                  inline
+                  message="Fetching real OpenF1 GPS coordinates for 20 cars..."
+                />
               )}
               {!locationsLoading && replayLocations.length === 0 && (
                 <div className="flex items-center gap-2 font-mono text-[11px] text-amber-400">
@@ -767,10 +769,11 @@ export const TrackSimPage = ({ year = "2026" }) => {
               </div>
 
               {(duelLoadingA || duelLoadingB) && (
-                <div className="flex items-center gap-2 text-xs text-[#00e5c8]">
-                  <Loader2 size={14} className="animate-spin" />
-                  <span>Loading real OpenF1 car telemetry for Lap {duelLapNum}...</span>
-                </div>
+                <TireLoader
+                  size="sm"
+                  inline
+                  message={`Loading real OpenF1 car telemetry for Lap ${duelLapNum}...`}
+                />
               )}
 
               {/* Live Side-by-Side Real Car Data Readout */}

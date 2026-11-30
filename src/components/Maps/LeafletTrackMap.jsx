@@ -1,7 +1,9 @@
 // src/components/Maps/LeafletTrackMap.jsx
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
-import { Layers, Loader2, Maximize2 } from "lucide-react";
+import { Layers, Maximize2 } from "lucide-react";
+
+import TireLoader from "../Common/TireLoader";
 
 import { fetchCircuitGeoJson, extractLatLngLine } from "../../common/maps/circuitGeoJson";
 
@@ -298,10 +300,9 @@ export const LeafletTrackMap = ({
 
       {/* Loading overlay */}
       {loadingGeo && (
-        <div className="absolute inset-0 z-[450] bg-[#07090d]/60 flex items-center justify-center pointer-events-none">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded bg-[#0e1118] border border-white/15 font-mono text-xs text-zinc-200">
-            <Loader2 size={14} className="animate-spin text-[#00e5c8]" />
-            <span>LOADING REAL CIRCUIT GEOJSON...</span>
+        <div className="absolute inset-0 z-[450] bg-black/70 flex items-center justify-center pointer-events-none">
+          <div className="px-4 py-2.5 rounded-xl bg-[#0d0d10]">
+            <TireLoader size="sm" inline message="Loading circuit..." />
           </div>
         </div>
       )}

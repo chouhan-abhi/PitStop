@@ -636,6 +636,32 @@ button, input, select, textarea {
   transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* ─── Red Trapezium Tyre Loader ─────────────────────────── */
+@keyframes tireTrapeziumCycle {
+  0%, 6% {
+    opacity: 0;
+    transform: perspective(260px) rotateY(-85deg) rotateZ(-8deg) scale(0.78);
+  }
+  20% {
+    opacity: 1;
+    transform: perspective(260px) rotateY(0deg) rotateZ(0deg) scale(1);
+  }
+  70% {
+    opacity: 1;
+    transform: perspective(260px) rotateY(0deg) rotateZ(0deg) scale(1);
+  }
+  88%, 100% {
+    opacity: 0;
+    transform: perspective(260px) rotateY(85deg) rotateZ(8deg) scale(0.78);
+  }
+}
+
+.tire-trapezium {
+  transform-origin: center center;
+  animation: tireTrapeziumCycle 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
 @keyframes revLimitFlash {
   0%, 100% { opacity: 1; filter: brightness(1.6) drop-shadow(0 0 8px #2e93ff); }
   50% { opacity: 0.3; filter: brightness(0.8); }

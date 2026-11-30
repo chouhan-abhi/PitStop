@@ -34,6 +34,7 @@ import "./App.css";
 import { AppConfig } from "./common/AppConfig";
 import { getBucket, setActiveSubApp } from "./common/storage";
 import { queryPrefixesByRoute } from "./common/api/queryKeys";
+import TireLoader from "./components/Common/TireLoader";
 
 const Dashboard = lazy(() =>
   import("./components/Dashboard").then((module) => ({ default: module.Dashboard }))
@@ -131,23 +132,8 @@ const RouteStorageSync = () => {
 };
 
 const PageFallback = () => (
-  <div className="app-shell py-10">
-    <div
-      className="flex items-center justify-center h-[50vh]"
-      style={{ color: "var(--md-on-surface-variant)" }}
-    >
-      <Loader2 className="animate-spin w-6 h-6 mr-2 opacity-60" />
-      <span
-        style={{
-          fontFamily: "var(--font-mono)",
-          fontSize: "0.7rem",
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-        }}
-      >
-        Loading telemetry data...
-      </span>
-    </div>
+  <div className="app-shell py-10 flex items-center justify-center min-h-[50vh]">
+    <TireLoader size="lg" message="Loading..." />
   </div>
 );
 
