@@ -187,7 +187,7 @@ export const GaragePage = ({ year = "2026" }) => {
               onClick={() => setSelectedTeamId(team.id)}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-medium transition-all cursor-pointer min-h-[38px] ${
                 isCurrent
-                  ? "bg-white text-black font-semibold"
+                  ? "bg-[#e10600] text-white font-semibold"
                   : "bg-white/[0.04] text-zinc-300 hover:bg-white/[0.08]"
               }`}
             >

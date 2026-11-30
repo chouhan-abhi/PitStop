@@ -463,7 +463,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
               onClick={() => setSimMode(m.key)}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer min-h-[38px] ${
                 simMode === m.key
-                  ? "bg-white text-black font-semibold shadow-sm"
+                  ? "bg-[#e10600] text-white font-semibold shadow-sm"
                   : "text-zinc-400 hover:text-white"
               }`}
             >
@@ -578,8 +578,8 @@ export const TrackSimPage = ({ year = "2026" }) => {
                       onClick={() => setPlaybackRate(spd)}
                       className={`px-2 py-1 rounded font-mono text-[11px] font-bold cursor-pointer min-h-[34px] ${
                         playbackRate === spd
-                          ? "bg-[#00e5c8]/20 text-[#00e5c8] border border-[#00e5c8]/40"
-                          : "bg-black/40 text-zinc-400 border border-white/10"
+                          ? "bg-[#e10600]/20 text-[#ff4b45]"
+                          : "bg-white/[0.04] text-zinc-400"
                       }`}
                     >
                       {spd}x
@@ -677,7 +677,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
                     setDuelProgress(Number(e.target.value));
                     setDuelPlaying(false);
                   }}
-                  className="flex-1 accent-[#00e5c8] cursor-pointer"
+                  className="flex-1 accent-[#e10600] cursor-pointer"
                 />
                 <span className="font-mono text-xs text-zinc-300 tabular-nums">
                   {Math.round(duelProgress)}%
@@ -692,7 +692,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
           {simMode === "explorer" && (
             <div className="space-y-4 font-mono">
               <div>
-                <span className="text-[10px] text-[#00e5c8] font-bold tracking-widest">
+                <span className="text-[10px] text-[#ff4b45] font-bold tracking-widest">
                   OFFICIAL CIRCUIT DOSSIER
                 </span>
                 <h2 className="text-xl font-black text-white mt-0.5">{activeCircuit.name}</h2>
@@ -712,7 +712,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
                 </div>
                 <div className="p-3 rounded bg-black/40 border border-white/10">
                   <span className="text-[10px] text-zinc-500 block">CORNERS / DRS</span>
-                  <strong className="text-[#00e5c8] text-sm">
+                  <strong className="text-white text-sm">
                     {activeCircuit.corners} Turns · {activeCircuit.drsZones} DRS
                   </strong>
                 </div>
@@ -935,7 +935,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
                           onClick={() => playRadioClip(clip.recording_url)}
                           className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-[11px] font-bold cursor-pointer min-h-[36px] ${
                             isPlayingClip
-                              ? "bg-[#00e5c8] text-black"
+                              ? "bg-[#e10600] text-white"
                               : "bg-white/10 hover:bg-white/15 text-white"
                           }`}
                         >

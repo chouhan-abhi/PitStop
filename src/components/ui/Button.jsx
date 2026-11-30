@@ -2,22 +2,22 @@ import React from "react";
 
 const VARIANTS = {
   filled:
-    "bg-[var(--md-primary)] text-black font-bold hover:brightness-110 shadow-sm",
+    "bg-[#e10600] text-white font-semibold hover:bg-[#c80500]",
   tonal:
-    "bg-[var(--md-surface-container-high)] text-white border border-[var(--md-outline-variant)] hover:border-white/20 hover:bg-[var(--md-surface-container-highest)]",
+    "bg-[var(--ui-surface-subtle)] text-[var(--ui-text)] hover:bg-[var(--ui-surface-hover)]",
   outlined:
-    "border border-[var(--md-outline-variant)] text-[var(--md-primary)] bg-transparent hover:border-[var(--md-primary)] hover:bg-[var(--md-primary)]/10",
-  text: "text-[var(--md-primary)] bg-transparent hover:bg-white/5",
-  ghost: "text-[var(--md-on-surface-variant)] bg-transparent hover:text-white hover:bg-white/5",
-  primary: "bg-[var(--md-primary)] text-black font-bold hover:brightness-110 shadow-sm",
-  accent: "bg-[var(--md-surface-container-high)] text-white border border-[var(--md-outline-variant)] hover:border-white/20",
-  danger: "bg-red-500/10 text-red-400 border border-red-500/25 hover:bg-red-500/20",
+    "border border-[var(--ui-border-strong)] text-[var(--ui-text)] bg-transparent hover:border-[#e10600] hover:text-[#ff4b45]",
+  text: "text-[#ff4b45] bg-transparent hover:bg-[#e10600]/10",
+  ghost: "text-[var(--ui-text-secondary)] bg-transparent hover:text-[var(--ui-text)] hover:bg-[var(--ui-surface-subtle)]",
+  primary: "bg-[#e10600] text-white font-semibold hover:bg-[#c80500]",
+  accent: "bg-[#e10600] text-white font-semibold hover:bg-[#c80500]",
+  danger: "bg-red-500/10 text-red-400 hover:bg-red-500/20",
 };
 
 const SIZES = {
-  sm: "h-7 px-2.5 gap-1.5",
-  md: "h-8.5 px-3.5 gap-2",
-  lg: "h-10 px-4.5 gap-2",
+  sm: "h-7 px-3 gap-1.5 text-xs",
+  md: "h-9 px-4 gap-2 text-xs",
+  lg: "h-11 px-5 gap-2 text-sm",
 };
 
 const Button = ({
@@ -30,15 +30,7 @@ const Button = ({
 }) => (
   <button
     type={type}
-    className={`inline-flex items-center justify-center transition-colors duration-150 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${VARIANTS[variant] || VARIANTS.tonal} ${SIZES[size] || SIZES.md} ${className}`}
-    style={{
-      fontFamily: "var(--font-mono)",
-      fontSize: "0.65rem",
-      fontWeight: 600,
-      letterSpacing: "0.08em",
-      textTransform: "uppercase",
-      borderRadius: "var(--shape-xs)",  /* 3px */
-    }}
+    className={`inline-flex items-center justify-center rounded-lg font-medium transition-colors duration-150 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${VARIANTS[variant] || VARIANTS.tonal} ${SIZES[size] || SIZES.md} ${className}`}
     {...props}
   >
     {children}

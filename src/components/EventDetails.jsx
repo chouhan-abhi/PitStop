@@ -197,7 +197,7 @@ export const EventDetails = ({ year }) => {
                   type="button"
                   onClick={() => setSelectedSessionKey(sess.session_key)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    active ? "bg-white text-black" : "text-zinc-400 hover:text-white"
+                    active ? "bg-[#e10600] text-white" : "text-zinc-400 hover:text-white"
                   }`}
                 >
                   {sess.session_name}
@@ -214,7 +214,7 @@ export const EventDetails = ({ year }) => {
       {/* Graphical Podium + Fastest Lap / Speed / Overtakes / DOTD */}
       <LastRaceSummary
         event={currentEvent}
-        sessionKey={latestSessionKey}
+        sessionKey={activeSessionKey}
         driversWithPositions={driversWithPositions}
         rawPositions={positionsList}
       />

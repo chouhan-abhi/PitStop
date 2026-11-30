@@ -133,7 +133,7 @@ export const ProfilePage = ({
               </p>
               <button
                 onClick={() => setIsTeamModalOpen(true)}
-                className="px-4 py-2 rounded-[var(--shape-sm)] bg-[var(--md-primary)] text-black font-mono font-bold text-xs uppercase tracking-wider"
+                className="px-4 py-2 rounded-lg bg-[#e10600] hover:bg-[#c80500] text-white font-semibold text-xs transition-colors cursor-pointer"
               >
                 Choose Constructor
               </button>

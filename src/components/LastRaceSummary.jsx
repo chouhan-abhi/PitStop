@@ -375,7 +375,7 @@ export const LastRaceSummary = ({
               onClick={() => setTemplateKey(t.key)}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
                 templateKey === t.key
-                  ? "bg-white text-black"
+                  ? "bg-[#e10600] text-white"
                   : "bg-white/[0.04] text-zinc-400 hover:text-white"
               }`}
             >

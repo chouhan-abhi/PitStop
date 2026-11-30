@@ -123,7 +123,7 @@ export const LeafletTrackMap = ({
 
           // Main racing track ribbon
           const ribbon = L.polyline(pts, {
-            color: mapStyle === "satellite" ? "#00e5c8" : "#e2e8f0",
+            color: mapStyle === "satellite" ? "#e10600" : "#e2e8f0",
             weight: 3.5,
             opacity: 0.9,
             lineCap: "round",
@@ -170,7 +170,7 @@ export const LeafletTrackMap = ({
     const layers = trackLayer.getLayers();
     if (layers[1] && typeof layers[1].setStyle === "function") {
       layers[1].setStyle({
-        color: mapStyle === "satellite" ? "#00e5c8" : "#e2e8f0",
+        color: mapStyle === "satellite" ? "#e10600" : "#e2e8f0",
       });
     }
   }, [mapStyle]);
@@ -190,7 +190,7 @@ export const LeafletTrackMap = ({
       activeIds.add(key);
 
       const isSelected = String(selectedDriverNumber) === key;
-      const bg = car.color || "#00e5c8";
+      const bg = car.color || "#e10600";
       const iconHtml = `
         <div style="
           display:flex;

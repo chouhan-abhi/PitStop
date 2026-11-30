@@ -513,7 +513,7 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
                   setPage(1);
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                  filterMode === tab.key ? "bg-white text-black" : "text-zinc-400 hover:text-white"
+                  filterMode === tab.key ? "bg-[#e10600] text-white" : "text-zinc-400 hover:text-white"
                 }`}
               >
                 {tab.label}

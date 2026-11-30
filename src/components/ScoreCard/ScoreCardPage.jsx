@@ -32,7 +32,7 @@ const ToggleBar = ({ activeTab, setActiveTab }) => (
           type="button"
           onClick={() => setActiveTab(tab.key)}
           className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer min-h-[36px] ${
-            active ? "bg-white text-black" : "text-zinc-400 hover:text-white"
+            active ? "bg-[#e10600] text-white" : "text-zinc-400 hover:text-white"
           }`}
         >
           {tab.label}
@@ -524,7 +524,7 @@ const ScoreCardPage = ({ year }) => {
               </p>
               <button
                 onClick={() => setSpoilerRevealed(true)}
-                className="mt-2 px-5 py-2.5 rounded-[var(--shape-sm)] bg-[var(--md-primary)] text-black font-mono font-bold text-xs uppercase tracking-wider hover:opacity-90 active:scale-95 transition-all shadow-md cursor-pointer"
+                className="mt-2 px-5 py-2.5 rounded-lg bg-[#e10600] hover:bg-[#c80500] text-white font-semibold text-xs transition-colors cursor-pointer"
               >
                 Reveal Standings
               </button>
