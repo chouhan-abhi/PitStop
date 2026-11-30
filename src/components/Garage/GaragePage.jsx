@@ -1,9 +1,12 @@
 // src/components/Garage/GaragePage.jsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Star, Users, Check, Sliders, MapPin } from "lucide-react";
 
 import { F1_TEAMS, usePersonalization } from "../../common/storage/personalizationStore";
+import { useDriverRegistry } from "../../common/drivers/useDriverRegistry";
+import { useDriverStandings } from "../ScoreCard/useDriverStandings";
+import DriverAvatar from "../Common/DriverAvatar";
 
 const TEAM_DETAILS = {
   mclaren: {
@@ -12,10 +15,6 @@ const TEAM_DETAILS = {
     base: "Woking, United Kingdom",
     principal: "Andrea Stella",
     championships: "8 Constructors · 12 Drivers",
-    driversData: [
-      { number: 4, name: "Lando Norris", acronym: "NOR", wins: 4, podiums: 28, poles: 8, nationality: "British" },
-      { number: 81, name: "Oscar Piastri", acronym: "PIA", wins: 2, podiums: 10, poles: 1, nationality: "Australian" },
-    ],
   },
   ferrari: {
     chassis: "SF-25",
@@ -23,10 +22,6 @@ const TEAM_DETAILS = {
     base: "Maranello, Italy",
     principal: "Frédéric Vasseur",
     championships: "16 Constructors · 15 Drivers",
-    driversData: [
-      { number: 16, name: "Charles Leclerc", acronym: "LEC", wins: 8, podiums: 43, poles: 26, nationality: "Monegasque" },
-      { number: 55, name: "Carlos Sainz", acronym: "SAI", wins: 4, podiums: 25, poles: 6, nationality: "Spanish" },
-    ],
   },
   red_bull: {
     chassis: "RB21",
@@ -34,10 +29,6 @@ const TEAM_DETAILS = {
     base: "Milton Keynes, United Kingdom",
     principal: "Christian Horner",
     championships: "6 Constructors · 7 Drivers",
-    driversData: [
-      { number: 1, name: "Max Verstappen", acronym: "VER", wins: 63, podiums: 111, poles: 40, nationality: "Dutch" },
-      { number: 11, name: "Sergio Perez", acronym: "PER", wins: 6, podiums: 39, poles: 3, nationality: "Mexican" },
-    ],
   },
   mercedes: {
     chassis: "F1 W16",
@@ -45,21 +36,13 @@ const TEAM_DETAILS = {
     base: "Brackley, United Kingdom",
     principal: "Toto Wolff",
     championships: "8 Constructors · 9 Drivers",
-    driversData: [
-      { number: 44, name: "Lewis Hamilton", acronym: "HAM", wins: 105, podiums: 201, poles: 104, nationality: "British" },
-      { number: 63, name: "George Russell", acronym: "RUS", wins: 2, podiums: 14, poles: 3, nationality: "British" },
-    ],
   },
   aston_martin: {
     chassis: "AMR25",
     powerUnit: "Mercedes-AMG M16",
     base: "Silverstone, United Kingdom",
-    principal: "Mike Krack",
+    principal: "Andy Cowell",
     championships: "0 Constructors",
-    driversData: [
-      { number: 14, name: "Fernando Alonso", acronym: "ALO", wins: 32, podiums: 106, poles: 22, nationality: "Spanish" },
-      { number: 18, name: "Lance Stroll", acronym: "STR", wins: 0, podiums: 3, poles: 1, nationality: "Canadian" },
-    ],
   },
   alpine: {
     chassis: "A525",
@@ -67,10 +50,6 @@ const TEAM_DETAILS = {
     base: "Enstone, United Kingdom",
     principal: "Oliver Oakes",
     championships: "2 Constructors · 2 Drivers",
-    driversData: [
-      { number: 10, name: "Pierre Gasly", acronym: "GAS", wins: 1, podiums: 4, poles: 0, nationality: "French" },
-      { number: 31, name: "Esteban Ocon", acronym: "OCO", wins: 1, podiums: 4, poles: 0, nationality: "French" },
-    ],
   },
   williams: {
     chassis: "FW47",
@@ -78,10 +57,6 @@ const TEAM_DETAILS = {
     base: "Grove, United Kingdom",
     principal: "James Vowles",
     championships: "9 Constructors · 7 Drivers",
-    driversData: [
-      { number: 23, name: "Alexander Albon", acronym: "ALB", wins: 0, podiums: 2, poles: 0, nationality: "Thai" },
-      { number: 43, name: "Franco Colapinto", acronym: "COL", wins: 0, podiums: 0, poles: 0, nationality: "Argentine" },
-    ],
   },
   racing_bulls: {
     chassis: "VCARB 02",
@@ -89,10 +64,6 @@ const TEAM_DETAILS = {
     base: "Faenza, Italy",
     principal: "Laurent Mekies",
     championships: "0 Constructors",
-    driversData: [
-      { number: 22, name: "Yuki Tsunoda", acronym: "TSU", wins: 0, podiums: 0, poles: 0, nationality: "Japanese" },
-      { number: 30, name: "Liam Lawson", acronym: "LAW", wins: 0, podiums: 0, poles: 0, nationality: "New Zealander" },
-    ],
   },
   haas: {
     chassis: "VF-25",
@@ -100,10 +71,6 @@ const TEAM_DETAILS = {
     base: "Kannapolis, United States",
     principal: "Ayao Komatsu",
     championships: "0 Constructors",
-    driversData: [
-      { number: 27, name: "Nico Hülkenberg", acronym: "HUL", wins: 0, podiums: 0, poles: 1, nationality: "German" },
-      { number: 20, name: "Kevin Magnussen", acronym: "MAG", wins: 0, podiums: 1, poles: 1, nationality: "Danish" },
-    ],
   },
   sauber: {
     chassis: "C45",
@@ -111,14 +78,10 @@ const TEAM_DETAILS = {
     base: "Hinwil, Switzerland",
     principal: "Mattia Binotto",
     championships: "0 Constructors",
-    driversData: [
-      { number: 77, name: "Valtteri Bottas", acronym: "BOT", wins: 10, podiums: 67, poles: 20, nationality: "Finnish" },
-      { number: 24, name: "Zhou Guanyu", acronym: "ZHO", wins: 0, podiums: 0, poles: 0, nationality: "Chinese" },
-    ],
   },
 };
 
-export const GaragePage = () => {
+export const GaragePage = ({ year = "2026" }) => {
   const {
     favoriteTeam,
     spoilerMode,
@@ -138,6 +101,70 @@ export const GaragePage = () => {
   const currentTeam = F1_TEAMS.find((t) => t.id === selectedTeamId) || F1_TEAMS[0];
   const currentDetails = TEAM_DETAILS[currentTeam.id] || TEAM_DETAILS.mclaren;
   const isFavorite = favoriteTeam === currentTeam.id;
+
+  // Live driver registry + standings for real headshots, numbers, points, and wins
+  const { data: registryDrivers = [] } = useDriverRegistry(null, null, { year });
+  const { data: driverStandings = [] } = useDriverStandings(year);
+
+  const standingsByDriver = useMemo(() => {
+    const map = new Map();
+    driverStandings.forEach((row) => {
+      const code = (row?.Driver?.code || "").toUpperCase();
+      const num = Number(row?.Driver?.permanentNumber);
+      const item = {
+        position: Number(row?.position || 0) || null,
+        points: Number(row?.points || 0),
+        wins: Number(row?.wins || 0),
+        nationality: row?.Driver?.nationality || "",
+      };
+      if (code) map.set(code, item);
+      if (Number.isFinite(num)) map.set(num, item);
+    });
+    return map;
+  }, [driverStandings]);
+
+  const teamDrivers = useMemo(() => {
+    const teamKey = currentTeam.shortName.toLowerCase();
+    const matchedFromRegistry = registryDrivers.filter((d) =>
+      (d.team_name || "").toLowerCase().includes(teamKey)
+    );
+
+    const baseList =
+      matchedFromRegistry.length >= 2
+        ? matchedFromRegistry.slice(0, 2)
+        : currentTeam.drivers.map((d) => {
+            const reg = registryDrivers.find(
+              (r) =>
+                Number(r.driver_number) === Number(d.number) ||
+                (r.name_acronym || "").toUpperCase() === d.acronym
+            );
+            return (
+              reg || {
+                driver_number: d.number,
+                full_name: d.name,
+                name_acronym: d.acronym,
+                team_name: currentTeam.name,
+                team_colour: currentTeam.color.replace("#", ""),
+              }
+            );
+          });
+
+    return baseList.map((drv) => {
+      const acro = (drv.name_acronym || "").toUpperCase();
+      const st =
+        standingsByDriver.get(acro) ||
+        standingsByDriver.get(Number(drv.driver_number)) ||
+        null;
+      return {
+        ...drv,
+        team_colour: drv.team_colour || currentTeam.color.replace("#", ""),
+        standingsPos: st?.position ?? drv.position ?? "—",
+        points: st?.points ?? drv.points ?? 0,
+        wins: st?.wins ?? drv.wins ?? 0,
+        nationality: st?.nationality || drv.country_code || "",
+      };
+    });
+  }, [currentTeam, registryDrivers, standingsByDriver]);
 
   const handleSetFavorite = () => {
     if (isFavorite) {
@@ -170,7 +197,11 @@ export const GaragePage = () => {
               />
               <span>{team.shortName}</span>
               {favoriteTeam === team.id && (
-                <Star size={11} fill={isCurrent ? "#000" : team.color} color={isCurrent ? "#000" : team.color} />
+                <Star
+                  size={11}
+                  fill={isCurrent ? "#000" : team.color}
+                  color={isCurrent ? "#000" : team.color}
+                />
               )}
             </button>
           );
@@ -234,7 +265,7 @@ export const GaragePage = () => {
           </button>
         </div>
 
-        {/* Technical Spec Row (Borderless tonal cells) */}
+        {/* Technical Spec Row */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
             { label: "Chassis", val: currentDetails.chassis },
@@ -250,45 +281,56 @@ export const GaragePage = () => {
         </div>
       </section>
 
-      {/* ── 3. DRIVER LINEUP ── */}
+      {/* ── 3. LIVE DRIVER LINEUP ── */}
       <section className="cockpit-surface p-6 space-y-4">
         <h2 className="text-base font-semibold text-white flex items-center gap-2">
           <Users size={16} className="text-zinc-400" />
-          <span>Driver Lineup</span>
+          <span>{year} Driver Lineup</span>
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {currentDetails.driversData.map((driver) => (
+          {teamDrivers.map((driver) => (
             <div
-              key={driver.number}
+              key={driver.driver_number || driver.name_acronym}
               className="p-5 rounded-xl bg-white/[0.03] flex flex-col justify-between"
             >
-              <div className="flex items-start justify-between">
-                <div>
-                  <span className="text-xs text-zinc-500 block">{driver.nationality}</span>
-                  <h3 className="text-lg font-bold text-white mt-0.5">{driver.name}</h3>
-                  <span className="text-xs text-zinc-400">{driver.acronym}</span>
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <DriverAvatar driver={driver} size="lg" variant="circle" />
+                  <div className="min-w-0">
+                    {driver.nationality && (
+                      <span className="text-xs text-zinc-500 block truncate">
+                        {driver.nationality}
+                      </span>
+                    )}
+                    <h3 className="text-lg font-bold text-white truncate">
+                      {driver.full_name || driver.name_acronym}
+                    </h3>
+                    <span className="text-xs text-zinc-400">{driver.name_acronym}</span>
+                  </div>
                 </div>
                 <span
-                  className="font-mono text-2xl font-bold"
+                  className="font-mono text-2xl font-bold shrink-0"
                   style={{ color: currentTeam.color }}
                 >
-                  #{driver.number}
+                  #{driver.driver_number}
                 </span>
               </div>
 
               <div className="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-white/[0.06] text-center">
                 <div>
+                  <span className="text-[11px] text-zinc-500 block">Standing</span>
+                  <span className="font-mono text-base font-bold text-white">
+                    {driver.standingsPos !== "—" ? `P${driver.standingsPos}` : "—"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-zinc-500 block">Points</span>
+                  <span className="font-mono text-base font-bold text-white">{driver.points}</span>
+                </div>
+                <div>
                   <span className="text-[11px] text-zinc-500 block">Wins</span>
                   <span className="font-mono text-base font-bold text-white">{driver.wins}</span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-zinc-500 block">Podiums</span>
-                  <span className="font-mono text-base font-bold text-white">{driver.podiums}</span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-zinc-500 block">Poles</span>
-                  <span className="font-mono text-base font-bold text-white">{driver.poles}</span>
                 </div>
               </div>
             </div>

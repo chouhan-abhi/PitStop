@@ -72,14 +72,14 @@ button, input, select, textarea {
 .app-sidebar {
   width: var(--sidebar-width);
   min-width: var(--sidebar-width);
-  background: #000000;
+  background: var(--ui-bg-base);
   display: flex;
   flex-direction: column;
   position: sticky;
   top: 0;
   height: 100dvh;
   z-index: 40;
-  transition: width var(--motion-standard) var(--ease-standard);
+  transition: width var(--motion-standard) var(--ease-standard), background-color 180ms ease;
   overflow: hidden;
 }
 
@@ -88,7 +88,8 @@ button, input, select, textarea {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: #050507;
+  background: var(--ui-bg);
+  transition: background-color 180ms ease;
 }
 
 /* ─── Technical Panel & Cards ────────────────────────────── */
@@ -543,12 +544,12 @@ button, input, select, textarea {
     padding-right: 1rem;
   }
 
-  /* Sticky Top Bar on Mobile (Pure Black Base Layer) */
+  /* Sticky Top Bar on Mobile (Base Layer) */
   .mobile-top-bar {
     position: sticky;
     top: 0;
     z-index: 45;
-    background: #000000;
+    background: var(--ui-bg-base);
     padding: 0.85rem 1rem;
     display: flex;
     align-items: center;
@@ -556,14 +557,14 @@ button, input, select, textarea {
     height: 48px;
   }
 
-  /* Mobile Bottom Tab Bar (Pure Black Base Layer) */
+  /* Mobile Bottom Tab Bar (Base Layer) */
   .ios-tab-bar {
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
     z-index: 50;
-    background: #000000;
+    background: var(--ui-bg-base);
     padding-bottom: var(--safe-area-bottom);
     height: calc(62px + var(--safe-area-bottom));
     display: flex;
@@ -660,6 +661,46 @@ button, input, select, textarea {
   transform-origin: center center;
   animation: tireTrapeziumCycle 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   will-change: transform, opacity;
+}
+
+/* ─── Light Theme Compatibility Overrides ─────────────────── */
+:root[data-theme="light"] .cockpit-surface {
+  background-color: var(--ui-surface);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme="light"] .text-white:not(.bg-\[\#e10600\]) {
+  color: var(--ui-text) !important;
+}
+
+:root[data-theme="light"] .bg-\[\#e10600\].text-white,
+:root[data-theme="light"] .bg-\[\#e10600\] .text-white {
+  color: #ffffff !important;
+}
+
+:root[data-theme="light"] .text-zinc-200,
+:root[data-theme="light"] .text-zinc-300 {
+  color: #27272a !important;
+}
+
+:root[data-theme="light"] .text-zinc-400,
+:root[data-theme="light"] .text-zinc-500 {
+  color: var(--ui-text-secondary) !important;
+}
+
+:root[data-theme="light"] .bg-white\/\[0\.02\],
+:root[data-theme="light"] .bg-white\/\[0\.03\],
+:root[data-theme="light"] .bg-white\/\[0\.04\],
+:root[data-theme="light"] .bg-white\/\[0\.05\],
+:root[data-theme="light"] .bg-white\/\[0\.06\],
+:root[data-theme="light"] .bg-white\/\[0\.07\],
+:root[data-theme="light"] .bg-white\/\[0\.08\] {
+  background-color: var(--ui-surface-subtle) !important;
+}
+
+:root[data-theme="light"] .bg-white.text-black {
+  background-color: #111114 !important;
+  color: #ffffff !important;
 }
 
 @keyframes revLimitFlash {

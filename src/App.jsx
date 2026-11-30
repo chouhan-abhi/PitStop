@@ -461,9 +461,9 @@ const AppLayout = () => {
                 <Route path="/track-sim" element={<TrackSimPage year={seasonYear} />} />
                 <Route path="/calendar" element={<GrandPrixPage year={seasonYear} />} />
                 <Route path="/grand-prix" element={<GrandPrixPage year={seasonYear} />} />
-                <Route path="/garage" element={<GaragePage />} />
+                <Route path="/garage" element={<GaragePage year={seasonYear} />} />
                 <Route path="/archives" element={<GrandPrixPage year={seasonYear} />} />
-                <Route path="/drivers" element={<GaragePage />} />
+                <Route path="/drivers" element={<GaragePage year={seasonYear} />} />
                 <Route path="/score-card" element={<ScoreCardPage year={seasonYear} />} />
                 <Route path="/standings" element={<ScoreCardPage year={seasonYear} />} />
                 <Route path="/feed" element={<FeedPage />} />

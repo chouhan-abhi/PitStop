@@ -190,7 +190,20 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --md-surface-dim:               #eef0f5;
+  --ui-bg-base:        #e9ecf2;
+  --ui-bg:             #f4f5f8;
+  --ui-surface:        #ffffff;
+  --ui-surface-subtle: rgba(15, 23, 42, 0.04);
+  --ui-surface-hover:  rgba(15, 23, 42, 0.08);
+  --ui-border:         rgba(15, 23, 42, 0.08);
+  --ui-border-strong:  rgba(15, 23, 42, 0.16);
+  --ui-text:           #111114;
+  --ui-text-secondary: #52525b;
+  --ui-text-muted:     #71717a;
+  --ui-accent:         #e10600;
+  --ui-accent-soft:    rgba(225, 6, 0, 0.1);
+
+  --md-surface-dim:               #e9ecf2;
   --md-surface:                   #f4f5f8;
   --md-surface-container-low:     #f8f9fb;
   --md-surface-container:         #ffffff;
@@ -249,6 +262,19 @@
 
 :root[data-theme="saint"] {
   color-scheme: dark;
+
+  --ui-bg-base:        #050914;
+  --ui-bg:             #0a101f;
+  --ui-surface:        #11192d;
+  --ui-surface-subtle: rgba(148, 163, 184, 0.07);
+  --ui-surface-hover:  rgba(148, 163, 184, 0.13);
+  --ui-border:         rgba(255, 255, 255, 0.07);
+  --ui-border-strong:  rgba(255, 255, 255, 0.14);
+  --ui-text:           #e2e8f0;
+  --ui-text-secondary: #94a3b8;
+  --ui-text-muted:     #64748b;
+  --ui-accent:         #60a5fa;
+  --ui-accent-soft:    rgba(96, 165, 250, 0.12);
 
   --md-surface-dim:               #070c16;
   --md-surface:                   #0c1220;

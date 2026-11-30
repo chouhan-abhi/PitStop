@@ -21,7 +21,7 @@ export const F1_TEAMS = [
     color: "#E80020",
     drivers: [
       { number: 16, name: "Charles Leclerc", acronym: "LEC" },
-      { number: 55, name: "Carlos Sainz", acronym: "SAI" },
+      { number: 44, name: "Lewis Hamilton", acronym: "HAM" },
     ],
   },
   {
@@ -32,7 +32,7 @@ export const F1_TEAMS = [
     color: "#3671C6",
     drivers: [
       { number: 1, name: "Max Verstappen", acronym: "VER" },
-      { number: 11, name: "Sergio Perez", acronym: "PER" },
+      { number: 22, name: "Yuki Tsunoda", acronym: "TSU" },
     ],
   },
   {
@@ -42,8 +42,8 @@ export const F1_TEAMS = [
     code: "MER",
     color: "#27F4D2",
     drivers: [
-      { number: 44, name: "Lewis Hamilton", acronym: "HAM" },
       { number: 63, name: "George Russell", acronym: "RUS" },
+      { number: 12, name: "Kimi Antonelli", acronym: "ANT" },
     ],
   },
   {
@@ -65,7 +65,7 @@ export const F1_TEAMS = [
     color: "#FF87BC",
     drivers: [
       { number: 10, name: "Pierre Gasly", acronym: "GAS" },
-      { number: 31, name: "Esteban Ocon", acronym: "OCO" },
+      { number: 43, name: "Franco Colapinto", acronym: "COL" },
     ],
   },
   {
@@ -76,7 +76,7 @@ export const F1_TEAMS = [
     color: "#64C4FF",
     drivers: [
       { number: 23, name: "Alexander Albon", acronym: "ALB" },
-      { number: 43, name: "Franco Colapinto", acronym: "COL" },
+      { number: 55, name: "Carlos Sainz", acronym: "SAI" },
     ],
   },
   {
@@ -86,8 +86,8 @@ export const F1_TEAMS = [
     code: "RB",
     color: "#6692FF",
     drivers: [
-      { number: 22, name: "Yuki Tsunoda", acronym: "TSU" },
       { number: 30, name: "Liam Lawson", acronym: "LAW" },
+      { number: 6, name: "Isack Hadjar", acronym: "HAD" },
     ],
   },
   {
@@ -97,8 +97,8 @@ export const F1_TEAMS = [
     code: "HAA",
     color: "#B6BABD",
     drivers: [
-      { number: 27, name: "Nico Hülkenberg", acronym: "HUL" },
-      { number: 20, name: "Kevin Magnussen", acronym: "MAG" },
+      { number: 31, name: "Esteban Ocon", acronym: "OCO" },
+      { number: 87, name: "Oliver Bearman", acronym: "BEA" },
     ],
   },
   {
@@ -108,8 +108,8 @@ export const F1_TEAMS = [
     code: "SAU",
     color: "#52E252",
     drivers: [
-      { number: 77, name: "Valtteri Bottas", acronym: "BOT" },
-      { number: 24, name: "Zhou Guanyu", acronym: "ZHO" },
+      { number: 27, name: "Nico Hülkenberg", acronym: "HUL" },
+      { number: 5, name: "Gabriel Bortoleto", acronym: "BOR" },
     ],
   },
 ];
