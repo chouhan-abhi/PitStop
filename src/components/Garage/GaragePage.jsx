@@ -1,20 +1,7 @@
 // src/components/Garage/GaragePage.jsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import {
-  Shield,
-  Star,
-  Users,
-  Cpu,
-  Trophy,
-  Check,
-  RotateCcw,
-  Sliders,
-  Sparkles,
-  MapPin,
-  Calendar,
-  Layers,
-} from "lucide-react";
+import { Star, Users, Check, Sliders, MapPin } from "lucide-react";
 
 import { F1_TEAMS, usePersonalization } from "../../common/storage/personalizationStore";
 
@@ -132,16 +119,25 @@ const TEAM_DETAILS = {
 };
 
 export const GaragePage = () => {
-  const { prefs, setFavoriteTeam, clearFavoriteTeam, toggleSpoilerMode } = usePersonalization();
-  const [selectedTeamId, setSelectedTeamId] = useState(prefs.favoriteTeam || "mclaren");
+  const {
+    favoriteTeam,
+    spoilerMode,
+    setFavoriteTeam,
+    clearFavoriteTeam,
+    setSpoilerMode,
+  } = usePersonalization();
+
+  const [selectedTeamId, setSelectedTeamId] = useState(favoriteTeam || "mclaren");
+
+  useEffect(() => {
+    if (favoriteTeam) {
+      setSelectedTeamId(favoriteTeam);
+    }
+  }, [favoriteTeam]);
 
   const currentTeam = F1_TEAMS.find((t) => t.id === selectedTeamId) || F1_TEAMS[0];
   const currentDetails = TEAM_DETAILS[currentTeam.id] || TEAM_DETAILS.mclaren;
-  const isFavorite = prefs.favoriteTeam === currentTeam.id;
-
-  const handleSelectTeam = (teamId) => {
-    setSelectedTeamId(teamId);
-  };
+  const isFavorite = favoriteTeam === currentTeam.id;
 
   const handleSetFavorite = () => {
     if (isFavorite) {
@@ -152,241 +148,204 @@ export const GaragePage = () => {
   };
 
   return (
-    <div className="app-shell py-4 sm:py-6 space-y-6">
-      {/* ── 1. CONSTRUCTOR GARAGE HEADER ── */}
-      <div className="cockpit-surface p-6 sm:p-8 rounded-xl border border-white/10 relative overflow-hidden">
+    <div className="app-shell py-5 sm:py-8 space-y-6 max-w-6xl mx-auto">
+      {/* ── 1. TEAM SELECTOR PILLS ── */}
+      <div className="flex flex-wrap gap-2">
+        {F1_TEAMS.map((team) => {
+          const isCurrent = team.id === currentTeam.id;
+          return (
+            <button
+              key={team.id}
+              type="button"
+              onClick={() => setSelectedTeamId(team.id)}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-medium transition-all cursor-pointer min-h-[38px] ${
+                isCurrent
+                  ? "bg-white text-black font-semibold"
+                  : "bg-white/[0.04] text-zinc-300 hover:bg-white/[0.08]"
+              }`}
+            >
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: team.color }}
+              />
+              <span>{team.shortName}</span>
+              {favoriteTeam === team.id && (
+                <Star size={11} fill={isCurrent ? "#000" : team.color} color={isCurrent ? "#000" : team.color} />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ── 2. CONSTRUCTOR HERO ── */}
+      <section className="cockpit-surface p-6 sm:p-8 relative overflow-hidden">
         <div
-          className="absolute top-0 left-0 right-0 h-1.5 transition-colors duration-300"
+          className="absolute top-0 left-0 right-0 h-1 transition-colors duration-300"
           style={{ backgroundColor: currentTeam.color }}
         />
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 mb-6">
           <div>
-            <div className="flex items-center gap-3 mb-2">
-              <span className="px-2.5 py-1 rounded bg-white/5 border border-white/10 font-mono text-xs font-bold text-zinc-300">
-                FORMULA 1 CONSTRUCTOR
-              </span>
+            <div className="flex items-center gap-2.5 text-xs text-zinc-400 mb-2">
+              <span>Constructor</span>
               {isFavorite && (
                 <span
-                  className="flex items-center gap-1 px-2.5 py-1 rounded font-mono text-xs font-black"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
                   style={{
                     backgroundColor: `${currentTeam.color}22`,
                     color: currentTeam.color,
-                    border: `1px solid ${currentTeam.color}55`,
                   }}
                 >
-                  <Star size={12} fill={currentTeam.color} />
-                  FAVORITE CONSTRUCTOR
+                  <Star size={11} fill={currentTeam.color} />
+                  Favorite Team
                 </span>
               )}
             </div>
 
-            <h1 className="font-mono text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
+            <h1 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">
               {currentTeam.name}
             </h1>
-            <p className="font-mono text-xs sm:text-sm text-zinc-400 mt-1 flex items-center gap-2">
-              <MapPin size={13} className="text-[#00e5c8]" />
+            <p className="text-sm text-zinc-400 mt-1 flex items-center gap-1.5">
+              <MapPin size={14} className="text-zinc-500" />
               {currentDetails.base}
             </p>
           </div>
 
-          {/* Set as Favorite Team Action */}
           <button
+            type="button"
             onClick={handleSetFavorite}
-            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg font-mono text-xs font-black tracking-wide uppercase transition-all cursor-pointer shadow-lg"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer min-h-[42px]"
             style={{
-              backgroundColor: isFavorite ? "rgba(255, 255, 255, 0.1)" : currentTeam.color,
+              backgroundColor: isFavorite ? "rgba(255, 255, 255, 0.08)" : currentTeam.color,
               color: isFavorite ? "#fff" : "#000",
-              border: isFavorite ? "1px solid rgba(255, 255, 255, 0.2)" : "none",
             }}
           >
             {isFavorite ? (
               <>
                 <Check size={14} className="text-emerald-400" />
-                SELECTED AS FAVORITE (CLICK TO REMOVE)
+                <span>My Team (Click to clear)</span>
               </>
             ) : (
               <>
                 <Star size={14} fill="#000" />
-                SET AS FAVORITE CONSTRUCTOR
+                <span>Set as My Team</span>
               </>
             )}
           </button>
         </div>
 
-        {/* Team Car Technical Dossier */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-black/40 p-4 rounded-lg border border-white/5 font-mono text-xs">
-          <div>
-            <span className="text-[10px] text-zinc-500 block uppercase">CHASSIS</span>
-            <span className="font-bold text-white text-sm">{currentDetails.chassis}</span>
-          </div>
-          <div>
-            <span className="text-[10px] text-zinc-500 block uppercase">POWER UNIT</span>
-            <span className="font-bold text-white text-sm">{currentDetails.powerUnit}</span>
-          </div>
-          <div>
-            <span className="text-[10px] text-zinc-500 block uppercase">TEAM PRINCIPAL</span>
-            <span className="font-bold text-white text-sm">{currentDetails.principal}</span>
-          </div>
-          <div>
-            <span className="text-[10px] text-zinc-500 block uppercase">CHAMPIONSHIPS</span>
-            <span className="font-bold text-[#ffd000] text-sm">{currentDetails.championships}</span>
-          </div>
+        {/* Technical Spec Row (Borderless tonal cells) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { label: "Chassis", val: currentDetails.chassis },
+            { label: "Power Unit", val: currentDetails.powerUnit },
+            { label: "Team Principal", val: currentDetails.principal },
+            { label: "Titles", val: currentDetails.championships },
+          ].map((item) => (
+            <div key={item.label} className="p-3.5 rounded-xl bg-white/[0.03]">
+              <span className="text-xs text-zinc-500 block">{item.label}</span>
+              <span className="text-sm font-semibold text-white mt-0.5 block">{item.val}</span>
+            </div>
+          ))}
         </div>
-      </div>
+      </section>
 
-      {/* ── 2. 10-TEAM PADDOCK SELECTOR STRIP ── */}
-      <div className="cockpit-surface p-4 rounded-xl border border-white/10">
-        <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-400 block mb-3 uppercase">
-          SELECT CONSTRUCTOR GARAGE
-        </span>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-          {F1_TEAMS.map((team) => {
-            const isCurrent = team.id === currentTeam.id;
-            return (
-              <button
-                key={team.id}
-                onClick={() => handleSelectTeam(team.id)}
-                className={`p-3 rounded-lg border text-left font-mono transition-all cursor-pointer ${
-                  isCurrent
-                    ? "bg-white/10 border-white/40 shadow-md"
-                    : "bg-black/30 border-white/5 hover:bg-white/5 hover:border-white/20"
-                }`}
-                style={{
-                  borderLeftWidth: "4px",
-                  borderLeftColor: team.color,
-                }}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-white uppercase">{team.shortName}</span>
-                  {prefs.favoriteTeam === team.id && (
-                    <Star size={10} fill={team.color} color={team.color} />
-                  )}
-                </div>
-                <span className="text-[10px] text-zinc-500 block mt-1">
-                  {team.drivers.map((d) => d.acronym).join(" · ")}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── 3. DRIVER PERSONNEL LINEUP ── */}
-      <div className="cockpit-surface p-6 rounded-xl border border-white/10">
-        <h2 className="font-mono text-lg font-bold text-white tracking-wide uppercase mb-4 flex items-center gap-2">
-          <Users size={18} className="text-[#00e5c8]" />
-          ACTIVE DRIVER LINEUP · {currentTeam.shortName}
+      {/* ── 3. DRIVER LINEUP ── */}
+      <section className="cockpit-surface p-6 space-y-4">
+        <h2 className="text-base font-semibold text-white flex items-center gap-2">
+          <Users size={16} className="text-zinc-400" />
+          <span>Driver Lineup</span>
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {currentDetails.driversData.map((driver) => (
             <div
               key={driver.number}
-              className="p-5 rounded-lg bg-black/40 border border-white/10 flex flex-col justify-between"
-              style={{
-                borderTop: `3px solid ${currentTeam.color}`,
-              }}
+              className="p-5 rounded-xl bg-white/[0.03] flex flex-col justify-between"
             >
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-2xl font-black text-white">
-                    #{driver.number}
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-white/5 font-mono text-xs font-bold text-zinc-400">
-                    {driver.nationality}
-                  </span>
+              <div className="flex items-start justify-between">
+                <div>
+                  <span className="text-xs text-zinc-500 block">{driver.nationality}</span>
+                  <h3 className="text-lg font-bold text-white mt-0.5">{driver.name}</h3>
+                  <span className="text-xs text-zinc-400">{driver.acronym}</span>
                 </div>
-
-                <h3 className="font-mono text-xl font-bold text-white uppercase">
-                  {driver.name}
-                </h3>
-                <span className="font-mono text-xs text-zinc-500 block">
-                  {driver.acronym} · {currentTeam.name}
+                <span
+                  className="font-mono text-2xl font-bold"
+                  style={{ color: currentTeam.color }}
+                >
+                  #{driver.number}
                 </span>
               </div>
 
-              {/* Driver Stats */}
-              <div className="grid grid-cols-4 gap-2 mt-6 pt-4 border-t border-white/10 text-center font-mono text-xs">
+              <div className="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-white/[0.06] text-center">
                 <div>
-                  <span className="text-[10px] text-zinc-500 block">WINS</span>
-                  <span className="font-bold text-white text-base">{driver.wins}</span>
+                  <span className="text-[11px] text-zinc-500 block">Wins</span>
+                  <span className="font-mono text-base font-bold text-white">{driver.wins}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-zinc-500 block">PODIUMS</span>
-                  <span className="font-bold text-emerald-400 text-base">{driver.podiums}</span>
+                  <span className="text-[11px] text-zinc-500 block">Podiums</span>
+                  <span className="font-mono text-base font-bold text-white">{driver.podiums}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-zinc-500 block">POLES</span>
-                  <span className="font-bold text-[#ffd000] text-base">{driver.poles}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-zinc-500 block">NUMBER</span>
-                  <span className="font-bold text-cyan-400 text-base">#{driver.number}</span>
+                  <span className="text-[11px] text-zinc-500 block">Poles</span>
+                  <span className="font-mono text-base font-bold text-white">{driver.poles}</span>
                 </div>
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* ── 4. APP PREFERENCES & SPOILER SHIELD ── */}
-      <div className="cockpit-surface p-6 rounded-xl border border-white/10">
-        <h2 className="font-mono text-lg font-bold text-white tracking-wide uppercase mb-4 flex items-center gap-2">
-          <Sliders size={18} className="text-amber-400" />
-          RACE CONTROL PREFERENCES
+      {/* ── 4. PREFERENCES & PADDOCK LINKS ── */}
+      <section className="cockpit-surface p-6 space-y-3">
+        <h2 className="text-base font-semibold text-white flex items-center gap-2 mb-2">
+          <Sliders size={16} className="text-zinc-400" />
+          <span>Preferences</span>
         </h2>
 
-        <div className="space-y-4">
-          {/* Spoiler Protection */}
-          <div className="flex items-center justify-between p-4 rounded-lg bg-black/40 border border-white/5">
-            <div>
-              <span className="font-mono text-sm font-bold text-white block">
-                SPOILER PROTECTION SHIELD
-              </span>
-              <span className="font-mono text-xs text-zinc-400 block mt-0.5">
-                Mask race results and podium positions until tapped. Ideal for asynchronous fans.
-              </span>
-            </div>
-            <button
-              onClick={toggleSpoilerMode}
-              className={`px-4 py-2 rounded font-mono text-xs font-bold transition-all cursor-pointer min-h-[40px] ${
-                prefs.spoilerMode
-                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
-                  : "bg-white/5 text-zinc-400 border border-white/10"
-              }`}
-            >
-              {prefs.spoilerMode ? "SHIELD ACTIVE" : "SHIELD OFF"}
-            </button>
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white/[0.03]">
+          <div>
+            <span className="text-sm font-medium text-white block">Spoiler Shield</span>
+            <span className="text-xs text-zinc-400 block mt-0.5">
+              Hide standings and race results until you tap to reveal.
+            </span>
           </div>
+          <button
+            type="button"
+            onClick={() => setSpoilerMode(!spoilerMode)}
+            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer min-h-[38px] ${
+              spoilerMode
+                ? "bg-emerald-500/20 text-emerald-400"
+                : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.1]"
+            }`}
+          >
+            {spoilerMode ? "Active" : "Off"}
+          </button>
+        </div>
 
-          {/* Paddock News & Real Team Radio */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg bg-black/40 border border-white/5">
-            <div>
-              <span className="font-mono text-sm font-bold text-white block">
-                PADDOCK WIRE & TEAM RADIO
-              </span>
-              <span className="font-mono text-xs text-zinc-400 block mt-0.5">
-                Read the latest F1 news filtered by your favorite team, or listen to real OpenF1 MP3 team radios in Track & Sim.
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Link
-                to="/feed"
-                className="px-4 py-2 rounded bg-white/10 hover:bg-white/15 border border-white/15 text-white font-mono text-xs font-bold transition-colors min-h-[40px] flex items-center"
-              >
-                PADDOCK NEWS
-              </Link>
-              <Link
-                to="/track-sim"
-                className="px-4 py-2 rounded bg-[#00e5c8]/20 hover:bg-[#00e5c8]/30 border border-[#00e5c8]/40 text-[#00e5c8] font-mono text-xs font-bold transition-colors min-h-[40px] flex items-center"
-              >
-                REAL RADIO IN TRACK SIM
-              </Link>
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white/[0.03]">
+          <div>
+            <span className="text-sm font-medium text-white block">Paddock News & Team Radio</span>
+            <span className="text-xs text-zinc-400 block mt-0.5">
+              Browse F1 news or listen to real OpenF1 MP3 team radios in Track Sim.
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/feed"
+              className="px-4 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-white text-xs font-medium transition-colors min-h-[38px] flex items-center"
+            >
+              News Feed
+            </Link>
+            <Link
+              to="/track-sim"
+              className="px-4 py-2 rounded-lg bg-[#e10600] hover:bg-[#c80500] text-white text-xs font-semibold transition-colors min-h-[38px] flex items-center"
+            >
+              Track Sim
+            </Link>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 };

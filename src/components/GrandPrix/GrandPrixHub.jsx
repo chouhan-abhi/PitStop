@@ -253,23 +253,18 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white/[0.02] p-4 rounded-xl border border-white/[0.06] text-xs">
-          <div>
-            <span className="text-zinc-500 block">Circuit Length</span>
-            <span className="font-semibold text-white text-sm mt-0.5 block">{specs.length}</span>
-          </div>
-          <div>
-            <span className="text-zinc-500 block">Race Distance</span>
-            <span className="font-semibold text-white text-sm mt-0.5 block">{specs.laps}</span>
-          </div>
-          <div>
-            <span className="text-zinc-500 block">Downforce</span>
-            <span className="font-semibold text-white text-sm mt-0.5 block">{specs.downforce}</span>
-          </div>
-          <div>
-            <span className="text-zinc-500 block">Tyre Allocation</span>
-            <span className="font-semibold text-white text-sm mt-0.5 block">{specs.tireCompounds}</span>
-          </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          {[
+            { label: "Circuit Length", val: specs.length },
+            { label: "Race Distance", val: specs.laps },
+            { label: "Downforce", val: specs.downforce },
+            { label: "Tyre Allocation", val: specs.tireCompounds },
+          ].map((item) => (
+            <div key={item.label} className="p-3.5 rounded-xl bg-white/[0.03]">
+              <span className="text-zinc-500 block">{item.label}</span>
+              <span className="font-semibold text-white text-sm mt-0.5 block">{item.val}</span>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -282,97 +277,89 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
               <span>{year} Season Calendar</span>
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
-              Select a Grand Prix for full session telemetry and results
+              Select any Grand Prix for session telemetry and race results
             </p>
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-white/[0.03] rounded-lg border border-white/[0.07]">
-            <button
-              onClick={() => { setFilterMode("all"); setPage(1); }}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                filterMode === "all" ? "bg-white text-black" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              ALL ({allEvents.length})
-            </button>
-            <button
-              onClick={() => { setFilterMode("upcoming"); setPage(1); }}
-              className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
-                filterMode === "upcoming" ? "bg-[#e10600] text-white" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              UPCOMING
-            </button>
-            <button
-              onClick={() => { setFilterMode("completed"); setPage(1); }}
-              className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
-                filterMode === "completed" ? "bg-[#e10600] text-white" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              COMPLETED
-            </button>
+          <div className="flex items-center gap-1 p-1 bg-white/[0.03] rounded-xl">
+            {[
+              { key: "all", label: `All (${allEvents.length})` },
+              { key: "upcoming", label: "Upcoming" },
+              { key: "completed", label: "Completed" },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                onClick={() => { setFilterMode(tab.key); setPage(1); }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                  filterMode === tab.key ? "bg-white text-black" : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Grid of Grand Prix Events */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Clean Borderless Calendar Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           {paginatedEvents.map((event, idx) => {
             const raceDate = new Date(event.date_start);
             const isPast = raceDate < now;
-            const roundNumber = (page - 1) * pageSize + idx + 1;
+            const roundNumber = Math.max(1, allEvents.indexOf(event) + 1);
+            const ratingObj = ratings[String(event.meeting_key || event.meeting_name)];
 
             return (
               <div
                 key={event.meeting_key || event.meeting_name + idx}
-                className="p-4 rounded-lg bg-black/40 border border-white/10 hover:border-white/25 transition-all flex flex-col justify-between"
+                className="p-4 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] transition-colors flex flex-col justify-between"
               >
                 <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
-                      ROUND {roundNumber}
+                  <div className="flex items-center justify-between mb-2.5">
+                    <span className="text-[11px] font-medium text-zinc-500">
+                      Round {roundNumber}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold ${
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                         isPast
-                          ? "bg-zinc-800 text-zinc-400"
-                          : "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                          ? "bg-white/[0.06] text-zinc-400"
+                          : "bg-emerald-500/15 text-emerald-400"
                       }`}
                     >
-                      {isPast ? "COMPLETED" : "UPCOMING"}
+                      {isPast ? "Completed" : "Upcoming"}
                     </span>
                   </div>
 
-                  <h3 className="font-mono text-sm font-bold text-white uppercase line-clamp-1">
+                  <h3 className="text-sm font-semibold text-white line-clamp-1">
                     {event.meeting_name}
                   </h3>
-                  <p className="font-mono text-xs text-zinc-400 mt-1 flex items-center gap-1.5">
-                    <MapPin size={11} className="text-zinc-500" />
+                  <p className="text-xs text-zinc-400 mt-1 flex items-center gap-1.5">
+                    <MapPin size={11} className="text-zinc-500 shrink-0" />
                     <span className="line-clamp-1">{event.location || event.country_name}</span>
                   </p>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between font-mono text-xs">
+                <div className="mt-4 pt-3 border-t border-white/[0.05] flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="text-zinc-500 text-[11px]">
+                    <span className="text-zinc-400">
                       {raceDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
                     </span>
-                    {ratings[String(event.meeting_key || event.meeting_name)]?.stars > 0 && (
-                      <span className="flex items-center gap-0.5 text-[10px] font-bold text-[#ffd000]">
-                        <Star size={10} fill="#ffd000" />
-                        {ratings[String(event.meeting_key || event.meeting_name)].stars}/5
+                    {ratingObj?.stars > 0 && (
+                      <span className="flex items-center gap-0.5 text-[11px] font-medium text-amber-400">
+                        <Star size={10} fill="#fbbf24" />
+                        {ratingObj.stars}/5
                       </span>
                     )}
                   </div>
                   {event.meeting_key ? (
                     <Link
                       to={`/event/${event.meeting_key}`}
-                      className="flex items-center gap-1 text-[#00e5c8] hover:underline font-bold text-[11px]"
+                      className="flex items-center gap-1 text-zinc-200 hover:text-white font-medium"
                     >
-                      <span>TELEMETRY</span>
-                      <ExternalLink size={10} />
+                      <span>Results</span>
+                      <ExternalLink size={11} className="text-zinc-400" />
                     </Link>
                   ) : (
-                    <span className="text-zinc-600 text-[10px]">SCHEDULED</span>
+                    <span className="text-zinc-600 text-[11px]">Scheduled</span>
                   )}
                 </div>
               </div>
@@ -380,24 +367,24 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
           })}
         </div>
 
-        {/* Sleek Pagination Controls */}
+        {/* Clean Pagination */}
         {totalPages > 1 && (
-          <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between font-mono text-xs">
+          <div className="mt-6 pt-4 border-t border-white/[0.05] flex items-center justify-between text-xs">
             <span className="text-zinc-400">
-              PAGE <strong className="text-white">{page}</strong> OF <strong className="text-white">{totalPages}</strong>
+              Page <strong className="text-white">{page}</strong> of <strong className="text-white">{totalPages}</strong>
             </span>
             <div className="flex items-center gap-2">
               <button
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="p-1.5 rounded bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed border border-white/10 text-white transition-colors cursor-pointer"
+                className="p-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-30 disabled:cursor-not-allowed text-white transition-colors cursor-pointer"
               >
                 <ChevronLeft size={16} />
               </button>
               <button
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="p-1.5 rounded bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed border border-white/10 text-white transition-colors cursor-pointer"
+                className="p-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-30 disabled:cursor-not-allowed text-white transition-colors cursor-pointer"
               >
                 <ChevronRight size={16} />
               </button>

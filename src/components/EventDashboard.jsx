@@ -147,7 +147,7 @@ export const EventDashboard = ({ eventsData = [], year }) => {
 
             {/* Compact Modern Countdown */}
             {countdown && (
-              <div className="inline-flex items-center gap-4 px-4 py-3 rounded-xl bg-white/[0.03] border border-white/[0.07]">
+              <div className="inline-flex items-center gap-4 px-4 py-3 rounded-xl bg-white/[0.03]">
                 {[
                   { val: countdown.days, label: "Days" },
                   { val: countdown.hours, label: "Hrs" },
@@ -189,7 +189,7 @@ export const EventDashboard = ({ eventsData = [], year }) => {
               </Link>
               <Link
                 to="/calendar"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-zinc-100 text-sm font-medium transition-colors min-h-[44px]"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] text-zinc-100 text-sm font-medium transition-colors min-h-[44px]"
               >
                 <Calendar size={16} className="text-zinc-400" />
                 <span>Schedule</span>

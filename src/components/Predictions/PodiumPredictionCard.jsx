@@ -73,7 +73,7 @@ export const PodiumPredictionCard = ({
               { label: "P2 · Second", value: p2, setter: setP2, accent: "#cbd5e1" },
               { label: "P3 · Third", value: p3, setter: setP3, accent: "#f59e0b" },
             ].map((slot) => (
-              <div key={slot.label} className="bg-white/[0.03] p-2.5 rounded-lg border border-white/[0.07]">
+              <div key={slot.label} className="bg-white/[0.03] p-3 rounded-xl">
                 <label
                   className="block text-xs font-medium mb-1.5"
                   style={{ color: slot.accent }}
@@ -83,7 +83,7 @@ export const PodiumPredictionCard = ({
                 <select
                   value={slot.value}
                   onChange={(e) => slot.setter(e.target.value)}
-                  className="w-full bg-[#0c0d10] border border-white/10 rounded-md px-2.5 py-2 text-xs text-white min-h-[40px]"
+                  className="w-full bg-[#0c0d10] rounded-lg px-2.5 py-2 text-xs text-white min-h-[40px]"
                 >
                   <option value="">Select driver</option>
                   {ALL_DRIVERS.map((d) => (
