@@ -119,6 +119,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const [audioProgress, setAudioProgress] = useState({ currentTime: 0, duration: 0 });
   const [dismissedEventId, setDismissedEventId] = useState(null);
+  const [hoveredHighlight, setHoveredHighlight] = useState(null);
 
   const { data: eventsData = [] } = useEvents(year, null);
 
@@ -777,11 +778,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
       >
         {/* Glassmorphic Timing Tower Overlay on Map */}
         {simMode === "replay" && (
-          <div
-            className={`absolute top-3 left-3 z-20 w-[210px] sm:w-[245px] ${
-              activeMapEvent ? "max-h-[calc(100%-135px)]" : "max-h-[calc(100%-24px)]"
-            } flex flex-col rounded-xl backdrop-blur-md bg-black/70 overflow-hidden shadow-2xl transition-all`}
-          >
+          <div className="absolute top-3 left-3 z-20 w-[210px] sm:w-[245px] max-h-[calc(100%-24px)] flex flex-col rounded-xl backdrop-blur-md bg-black/70 overflow-hidden shadow-2xl transition-all">
             <button
               type="button"
               onClick={() => setShowMobileTower((v) => !v)}
@@ -850,11 +847,11 @@ export const TrackSimPage = ({ year = "2026" }) => {
           </div>
         )}
 
-        {/* Translucent Bottom-Left Active Event & Audio Overlay */}
+        {/* Translucent Bottom-Right Active Event & Audio Overlay */}
         {simMode === "replay" && activeMapEvent && (
           <div
-            className="absolute bottom-3 left-3 z-20 w-[calc(100%-24px)] sm:w-auto sm:min-w-[290px] sm:max-w-[400px] backdrop-blur-md bg-black/55 rounded-r-xl rounded-l-none p-3 shadow-2xl"
-            style={{ borderLeft: `3px solid ${activeMapEvent.color}` }}
+            className="absolute bottom-3 right-14 z-20 w-[calc(100%-76px)] sm:w-auto sm:min-w-[290px] sm:max-w-[400px] backdrop-blur-md bg-black/55 rounded-l-xl rounded-r-none p-3 shadow-2xl"
+            style={{ borderRight: `3px solid ${activeMapEvent.color}` }}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
@@ -1074,55 +1071,133 @@ export const TrackSimPage = ({ year = "2026" }) => {
               </div>
             </div>
 
-            {/* Interactive Highlight Track */}
-            <div className="relative h-7 bg-white/[0.04] rounded-lg overflow-hidden">
-              {/* Overall race progress fill */}
+            {/* Video-Track Style Rectangular Race Timeline */}
+            <div className="border border-white/[0.08] bg-[#070709] rounded-none overflow-hidden select-none">
+              {/* Top Lap Ruler */}
               <div
-                className="absolute top-0 bottom-0 left-0 bg-[#e10600]/25 pointer-events-none"
-                style={{ width: `${raceProgressPct}%` }}
-              />
-              {/* Color-coded highlight pins */}
-              {filteredHighlights.slice(0, 120).map((hl) => (
-                <button
-                  key={hl.id}
-                  type="button"
-                  onClick={() => jumpToHighlight(hl)}
-                  title={`Lap ${hl.lap}: ${hl.title}`}
-                  className="absolute top-1 bottom-1 w-1.5 rounded-full hover:scale-y-125 transition-transform cursor-pointer"
-                  style={{
-                    left: `${hl.pct}%`,
-                    backgroundColor: hl.color,
-                  }}
-                />
-              ))}
-            </div>
-
-            {/* Scrollable Highlight Chips */}
-            {filteredHighlights.length > 0 && (
-              <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                {filteredHighlights.slice(0, 24).map((hl) => (
-                  <button
-                    key={hl.id}
-                    type="button"
-                    onClick={() => jumpToHighlight(hl)}
-                    className="shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] text-xs text-zinc-200 cursor-pointer"
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: hl.color }}
-                    />
-                    <span className="font-mono text-[11px] text-zinc-400">L{hl.lap}</span>
-                    <span className="truncate max-w-[180px]">{hl.title}</span>
-                    {hl.audioUrl && (
-                      <Volume2
-                        size={11}
-                        className={activeAudioUrl === hl.audioUrl ? "text-[#e10600]" : "text-zinc-400"}
-                      />
-                    )}
-                  </button>
-                ))}
+                className="relative h-5 bg-white/[0.03] border-b border-white/[0.06] flex items-center cursor-pointer"
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+                  const targetLap = Math.max(1, Math.min(totalLaps, Math.floor(pct * totalLaps) + 1));
+                  setActiveLap(targetLap);
+                  setPlayheadPct(0);
+                  setIsPlaying(false);
+                }}
+                title="Click anywhere on ruler to jump to lap"
+              >
+                <div className="w-16 sm:w-20 shrink-0 px-2 font-mono text-[9px] uppercase tracking-wider text-zinc-500 border-r border-white/[0.06] h-full flex items-center">
+                  TIMELINE
+                </div>
+                <div className="relative flex-1 h-full">
+                  {[0, 25, 50, 75, 100].map((mark) => {
+                    const lapMark = Math.max(1, Math.min(totalLaps, Math.round((mark / 100) * (totalLaps - 1)) + 1));
+                    return (
+                      <div
+                        key={mark}
+                        className="absolute top-0 bottom-0 flex items-center pointer-events-none"
+                        style={{
+                          left: `${mark}%`,
+                          transform: mark === 100 ? "translateX(-100%)" : mark > 0 ? "translateX(-50%)" : "none",
+                        }}
+                      >
+                        <span className="px-1 font-mono text-[9px] text-zinc-400">L{lapMark}</span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            )}
+
+              {/* Multi-Lane Video Track */}
+              <div className="relative divide-y divide-white/[0.04]">
+                {(highlightFilter === "all"
+                  ? Object.entries(HIGHLIGHT_COLORS)
+                  : Object.entries(HIGHLIGHT_COLORS).filter(([k]) => k === highlightFilter)
+                ).map(([laneKey, laneCfg]) => {
+                  const laneEvents = filteredHighlights.filter((h) => h.type === laneKey);
+                  return (
+                    <div key={laneKey} className="relative flex items-center h-7 bg-black/40">
+                      {/* Track Lane Label */}
+                      <div className="w-16 sm:w-20 shrink-0 h-full px-2 flex items-center gap-1.5 border-r border-white/[0.06] bg-white/[0.02]">
+                        <span
+                          className="w-1.5 h-3 shrink-0"
+                          style={{ backgroundColor: laneCfg.color }}
+                        />
+                        <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-zinc-400 truncate">
+                          {laneCfg.label}
+                        </span>
+                      </div>
+
+                      {/* Track Lane Canvas */}
+                      <div className="relative flex-1 h-full overflow-hidden">
+                        {/* Subtle progress wash */}
+                        <div
+                          className="absolute top-0 bottom-0 left-0 bg-white/[0.03] pointer-events-none"
+                          style={{ width: `${raceProgressPct}%` }}
+                        />
+
+                        {/* Rectangular Event Blocks */}
+                        {laneEvents.slice(0, 80).map((hl) => {
+                          const isCurrent = activeMapEvent?.id === hl.id;
+                          return (
+                            <button
+                              key={hl.id}
+                              type="button"
+                              onClick={() => jumpToHighlight(hl)}
+                              onMouseEnter={() => setHoveredHighlight(hl)}
+                              onMouseLeave={() => setHoveredHighlight(null)}
+                              title={`Lap ${hl.lap}: ${hl.title}`}
+                              className={`absolute top-1 bottom-1 min-w-[6px] w-[1.1%] rounded-none transition-transform cursor-pointer ${
+                                isCurrent ? "ring-1 ring-white scale-y-110 z-10" : "hover:scale-y-110 hover:z-10"
+                              }`}
+                              style={{
+                                left: `${Math.min(98.9, hl.pct)}%`,
+                                backgroundColor: hl.color,
+                                opacity: isCurrent ? 1 : 0.85,
+                              }}
+                            />
+                          );
+                        })}
+
+                        {/* Continuous Vertical Playhead Line */}
+                        <div
+                          className="absolute top-0 bottom-0 w-[2px] bg-[#e10600] pointer-events-none z-20"
+                          style={{ left: `${raceProgressPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Track Inspector Status Bar */}
+              <div className="px-3 py-1.5 bg-white/[0.02] border-t border-white/[0.06] flex items-center justify-between gap-3 text-[11px] font-mono">
+                {hoveredHighlight || activeMapEvent ? (
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2 h-2 shrink-0"
+                      style={{ backgroundColor: (hoveredHighlight || activeMapEvent).color }}
+                    />
+                    <span className="text-zinc-400 shrink-0">
+                      L{(hoveredHighlight || activeMapEvent).lap}
+                    </span>
+                    <span className="text-white font-semibold truncate">
+                      {(hoveredHighlight || activeMapEvent).title}
+                    </span>
+                    {(hoveredHighlight || activeMapEvent).audioUrl && (
+                      <Volume2 size={11} className="text-[#e10600] shrink-0" />
+                    )}
+                  </div>
+                ) : (
+                  <span className="text-zinc-500">
+                    Click any rectangular block on the track to jump to that race moment
+                  </span>
+                )}
+                <span className="text-zinc-500 shrink-0 tabular-nums">
+                  {filteredHighlights.length} events
+                </span>
+              </div>
+            </div>
           </div>
         </section>
       )}
