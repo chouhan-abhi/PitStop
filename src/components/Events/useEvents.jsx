@@ -25,6 +25,7 @@ const toOpenF1Meeting = (meeting) => {
     country_code: meeting?.country_code || null,
     year: Number(meeting?.year || (dateStart ? new Date(dateStart).getFullYear() : new Date().getFullYear())),
     date_start: dateStart,
+    date_end: meeting?.date_end || null,
     gmt_offset: meeting?.gmt_offset || null,
     session_key: null,
   };
@@ -32,8 +33,10 @@ const toOpenF1Meeting = (meeting) => {
 
 const mapJolpiRaceToMeeting = (race) => {
   const date = race?.date || "";
-  const time = race?.time || "00:00:00Z";
+  const time = race?.time || "14:00:00Z";
   const round = Number(race?.round || 0);
+  const raceStartMs = date ? new Date(`${date}T${time}`).getTime() : NaN;
+  const hasValidRace = Number.isFinite(raceStartMs);
 
   return {
     meeting_key: round,
@@ -44,7 +47,10 @@ const mapJolpiRaceToMeeting = (race) => {
     country_name: race?.Circuit?.Location?.country || "",
     country_code: null,
     year: Number(race?.season || new Date().getFullYear()),
-    date_start: date ? `${date}T${time}` : null,
+    // Jolpica date+time is Sunday Race start; weekend starts ~50h earlier (Fri FP1) and ends ~3h after lights out
+    date_start: hasValidRace ? new Date(raceStartMs - 50 * 3600 * 1000).toISOString() : null,
+    date_end: hasValidRace ? new Date(raceStartMs + 3 * 3600 * 1000).toISOString() : null,
+    race_start: hasValidRace ? new Date(raceStartMs).toISOString() : null,
     session_key: round,
   };
 };

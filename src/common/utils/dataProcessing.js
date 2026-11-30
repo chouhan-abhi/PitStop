@@ -219,7 +219,7 @@ export const getEventTimelineStatus = (event, now = new Date()) => {
   // 3-day event window: from start of event to 3 full days later (or date_end)
   const end = event.date_end
     ? new Date(event.date_end)
-    : new Date(start.getTime() + 3 * 24 * 60 * 60 * 1000);
+    : event.race_start ? new Date(new Date(event.race_start).getTime() + 3 * 60 * 60 * 1000) : new Date(start.getTime() + 54 * 60 * 60 * 1000);
 
   const isCompleted = now > end;
   const isLive = now >= start && now <= end;

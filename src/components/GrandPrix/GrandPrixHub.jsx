@@ -214,8 +214,10 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
       });
       return {
         ...ev,
-        sessions: ev.sessions || matchedIcs?.sessions || [],
-        race_start: ev.race_start || matchedIcs?.race_start || ev.date_start,
+        date_start: matchedIcs?.date_start || ev.date_start,
+        date_end: matchedIcs?.date_end || ev.date_end,
+        sessions: ev.sessions?.length ? ev.sessions : matchedIcs?.sessions || [],
+        race_start: matchedIcs?.race_start || ev.race_start || ev.date_start,
       };
     });
   }, [eventsData, icsWeekends]);
@@ -418,21 +420,27 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
               )}
             </div>
 
-            {getEventTimelineStatus(focusedEvent, now).isUpcoming && (
+            {nextSession && now <= nextSession.dateEnd && (
               <div className="inline-flex items-center gap-4 bg-white/[0.03] px-4 py-3 rounded-xl self-start">
-                {[
-                  { val: countdown.days, label: "Days" },
-                  { val: countdown.hours, label: "Hrs" },
-                  { val: countdown.minutes, label: "Min" },
-                  { val: countdown.seconds, label: "Sec" },
-                ].map((u) => (
-                  <div key={u.label} className="text-center min-w-[38px]">
-                    <span className="font-mono text-2xl font-bold text-white tabular-nums block leading-none">
-                      {String(u.val).padStart(2, "0")}
-                    </span>
-                    <span className="text-[11px] text-zinc-500 mt-1 block">{u.label}</span>
-                  </div>
-                ))}
+                {now >= nextSession.dateStart ? (
+                  <span className="px-3 py-1 rounded-full bg-[#e10600]/20 text-[#ff4b45] text-xs font-bold">
+                    {nextSession.name} LIVE NOW
+                  </span>
+                ) : (
+                  [
+                    { val: countdown.days, label: "Days" },
+                    { val: countdown.hours, label: "Hrs" },
+                    { val: countdown.minutes, label: "Min" },
+                    { val: countdown.seconds, label: "Sec" },
+                  ].map((u) => (
+                    <div key={u.label} className="text-center min-w-[38px]">
+                      <span className="font-mono text-2xl font-bold text-white tabular-nums block leading-none">
+                        {String(u.val).padStart(2, "0")}
+                      </span>
+                      <span className="text-[11px] text-zinc-500 mt-1 block">{u.label}</span>
+                    </div>
+                  ))
+                )}
               </div>
             )}
           </div>

@@ -86,9 +86,15 @@ export const EventDashboard = ({ eventsData = [], year }) => {
     [targetEvent]
   );
 
+  const countdownTarget = nextOrLiveEvent
+    ? (nowMs < new Date(nextOrLiveEvent.date_start).getTime()
+        ? nextOrLiveEvent.date_start
+        : (nextOrLiveEvent.race_start || nextOrLiveEvent.date_end || nextOrLiveEvent.date_start))
+    : null;
+
   const countdown = useMemo(
-    () => (nextOrLiveEvent ? getCountdownParts(nextOrLiveEvent.date_start, nowMs) : null),
-    [nextOrLiveEvent, nowMs]
+    () => (countdownTarget ? getCountdownParts(countdownTarget, nowMs) : null),
+    [countdownTarget, nowMs]
   );
 
   const { data: driverStandings = [] } = useDriverStandings(year);
