@@ -169,73 +169,42 @@ const Sidebar = ({ seasonYear, setSeasonYear, themeMode, cycleTheme, isRefreshin
   return (
     <aside className="app-sidebar">
       {/* ── Brand ── */}
-      <div
-        style={{
-          padding: "1rem 1rem 0.75rem",
-          borderBottom: "1px solid var(--sidebar-border)",
-        }}
-      >
+      <div style={{ padding: "1.25rem 1rem 0.75rem" }}>
         {/* Logo */}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.625rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
           <div
             style={{
               width: 28,
               height: 28,
-              background: "var(--md-primary)",
-              borderRadius: "var(--shape-xs)",
+              background: "#e10600",
+              borderRadius: "8px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               flexShrink: 0,
             }}
           >
-            <Radio size={15} color="#000" />
+            <Radio size={15} color="#fff" />
           </div>
           <div>
             <div
               style={{
                 fontFamily: "var(--font-display)",
                 fontWeight: 700,
-                fontSize: "0.9rem",
-                letterSpacing: "0.1em",
+                fontSize: "0.95rem",
+                letterSpacing: "0.06em",
                 color: "var(--md-on-surface)",
                 lineHeight: 1,
               }}
             >
-              PIT<span style={{ color: "var(--md-primary)" }}>STOP</span>
-            </div>
-            <div
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: "0.55rem",
-                letterSpacing: "0.1em",
-                color: "var(--md-on-surface-variant)",
-                textTransform: "uppercase",
-                marginTop: 2,
-              }}
-            >
-              MISSION CONTROL
+              PITSTOP
             </div>
           </div>
         </div>
-
       </div>
 
       {/* ── Nav ── */}
-      <nav style={{ flex: 1, padding: "0.75rem 0.5rem", overflowY: "auto" }}>
-        <div
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "0.55rem",
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-            color: "var(--md-on-surface-variant)",
-            padding: "0 0.375rem",
-            marginBottom: "0.375rem",
-          }}
-        >
-          NAVIGATION
-        </div>
+      <nav style={{ flex: 1, padding: "0.75rem 0.625rem", overflowY: "auto", display: "flex", flexDirection: "column", gap: "0.2rem" }}>
         {APP_ROUTES.map((item) => (
           <NavLink
             key={item.to}
@@ -245,52 +214,29 @@ const Sidebar = ({ seasonYear, setSeasonYear, themeMode, cycleTheme, isRefreshin
           >
             <item.icon size={15} strokeWidth={1.75} />
             <span style={{ flex: 1 }}>{item.label}</span>
-            <ChevronRight
-              size={11}
-              style={{
-                opacity: 0.3,
-                flexShrink: 0,
-              }}
-            />
           </NavLink>
         ))}
 
-        <div
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "0.55rem",
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-            color: "var(--md-on-surface-variant)",
-            padding: "0 0.375rem",
-            marginTop: "1rem",
-            marginBottom: "0.375rem",
-          }}
+        <div style={{ height: "0.75rem" }} />
+        <NavLink
+          to="/feed"
+          className={({ isActive }) => `sidebar-nav-item ${isActive ? "active" : ""}`}
         >
-          EXPLORE & SETTINGS
-        </div>
+          <Newspaper size={15} strokeWidth={1.75} />
+          <span style={{ flex: 1 }}>News</span>
+        </NavLink>
         <NavLink
           to="/profile"
           className={({ isActive }) => `sidebar-nav-item ${isActive ? "active" : ""}`}
         >
           <Sliders size={15} strokeWidth={1.75} />
-          <span style={{ flex: 1 }}>Preferences</span>
-          <ChevronRight size={11} style={{ opacity: 0.3, flexShrink: 0 }} />
-        </NavLink>
-        <NavLink
-          to="/archives"
-          className={({ isActive }) => `sidebar-nav-item ${isActive ? "active" : ""}`}
-        >
-          <Archive size={15} strokeWidth={1.75} />
-          <span style={{ flex: 1 }}>Archives</span>
-          <ChevronRight size={11} style={{ opacity: 0.3, flexShrink: 0 }} />
+          <span style={{ flex: 1 }}>Settings</span>
         </NavLink>
       </nav>
 
       {/* ── Controls ── */}
       <div
         style={{
-          borderTop: "1px solid var(--sidebar-border)",
           padding: "0.75rem 0.625rem",
           display: "flex",
           flexDirection: "column",

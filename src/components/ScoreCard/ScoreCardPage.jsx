@@ -156,7 +156,7 @@ const ScoreCardPage = ({ year }) => {
 
   const driverSeries = useMemo(
     () =>
-      driverRows.map((row, idx) => {
+      driverRows.map((row) => {
         const raw = progression.driverMap.get(row.id) || [];
         const points = raw.length ? [...raw] : [];
         if (points.length) points[points.length - 1] = row.points;
@@ -164,9 +164,7 @@ const ScoreCardPage = ({ year }) => {
           id: row.id,
           name: row.driver,
           points,
-          color: idx === 0
-            ? "var(--md-primary)"
-            : `color-mix(in srgb, var(--md-on-surface-variant) ${Math.max(40, 90 - idx * 8)}%, transparent)`,
+          color: getTeamColorBorder(row.team_colour),
         };
       }),
     [driverRows, progression.driverMap]
@@ -174,7 +172,7 @@ const ScoreCardPage = ({ year }) => {
 
   const teamSeries = useMemo(
     () =>
-      constructorRows.map((row, idx) => {
+      constructorRows.map((row) => {
         const raw = progression.constructorMap.get(row.id) || [];
         const points = raw.length ? [...raw] : [];
         if (points.length) points[points.length - 1] = row.points;
@@ -182,9 +180,7 @@ const ScoreCardPage = ({ year }) => {
           id: row.id,
           name: row.constructor,
           points,
-          color: idx === 0
-            ? "var(--md-primary)"
-            : `color-mix(in srgb, var(--md-on-surface-variant) ${Math.max(40, 90 - idx * 8)}%, transparent)`,
+          color: getTeamColorBorder(row.team_colour),
         };
       }),
     [constructorRows, progression.constructorMap]

@@ -15,6 +15,8 @@ import PodiumPredictionCard from "./Predictions/PodiumPredictionCard";
 import LiveSessionBanner from "./ui/LiveSessionBanner";
 import { matchCircuitByEvent } from "../common/maps/circuitGeoJson";
 import { useDriverRegistry } from "../common/drivers/useDriverRegistry";
+import { teamNameToColor } from "../common/drivers/driverRegistry";
+import { getTeamColorBorder } from "../common/utils/colors";
 import { usePositions } from "./Drivers/usePositions";
 import { useDriverStandings } from "./ScoreCard/useDriverStandings";
 import {
@@ -226,29 +228,38 @@ export const EventDashboard = ({ eventsData = [], year }) => {
 
           <div className="divide-y divide-white/[0.06]">
             {topDrivers.length > 0 ? (
-              topDrivers.map((d, i) => (
-                <div
-                  key={d.Driver?.driverId || i}
-                  className="py-2.5 flex items-center justify-between text-sm"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="w-5 text-xs font-mono text-zinc-500">
-                      {d.position || i + 1}
-                    </span>
-                    <div>
-                      <span className="font-medium text-white">
-                        {d.Driver?.givenName} {d.Driver?.familyName}
+              topDrivers.map((d, i) => {
+                const teamColor = getTeamColorBorder(
+                  teamNameToColor(d.Constructors?.[0]?.name)
+                );
+                return (
+                  <div
+                    key={d.Driver?.driverId || i}
+                    className="py-2.5 flex items-center justify-between text-sm"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="w-5 text-xs font-mono text-zinc-500">
+                        {d.position || i + 1}
                       </span>
-                      <span className="text-xs text-zinc-500 ml-2 hidden sm:inline">
-                        {d.Constructors?.[0]?.name}
-                      </span>
+                      <span
+                        className="w-1 h-4 rounded-full shrink-0"
+                        style={{ backgroundColor: teamColor }}
+                      />
+                      <div>
+                        <span className="font-medium text-white">
+                          {d.Driver?.givenName} {d.Driver?.familyName}
+                        </span>
+                        <span className="text-xs text-zinc-500 ml-2 hidden sm:inline">
+                          {d.Constructors?.[0]?.name}
+                        </span>
+                      </div>
                     </div>
+                    <span className="font-mono text-sm font-semibold text-white tabular-nums">
+                      {d.points} <span className="text-xs text-zinc-500 font-normal">pts</span>
+                    </span>
                   </div>
-                  <span className="font-mono text-sm font-semibold text-white tabular-nums">
-                    {d.points} <span className="text-xs text-zinc-500 font-normal">pts</span>
-                  </span>
-                </div>
-              ))
+                );
+              })
             ) : (
               <p className="py-8 text-center text-sm text-zinc-500">
                 Standings will appear once {year} results are published.
