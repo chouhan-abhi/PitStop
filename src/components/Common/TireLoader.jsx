@@ -19,12 +19,12 @@ const TrapeziumTyre = ({ width, height, delayMs }) => (
   >
     {/* Outer red F1 tyre trapezium silhouette */}
     <path
-      d="M5.5 1.5H18.5L22.5 36.5H1.5L5.5 1.5Z"
+      d="M1.5 1.5H22.5L18.5 36.5H5.5L1.5 1.5Z"
       fill="#E10600"
     />
     {/* Subtle tread groove */}
     <path
-      d="M8.5 7H15.5L17 31H7L8.5 7Z"
+      d="M7 7H17L15.5 31H8.5L7 7Z"
       fill="#000000"
       fillOpacity="0.24"
     />
