@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from "react";
-import { Loader2, SlidersHorizontal, Trophy, Award, TrendingUp, Eye, EyeOff } from "lucide-react";
+import { SlidersHorizontal, Trophy, TrendingUp, EyeOff } from "lucide-react";
+
+import TireLoader from "../Common/TireLoader";
 
 import ProgressionChart from "./ProgressionChart";
 import { useDriverStandings } from "./useDriverStandings";
@@ -18,17 +20,10 @@ import { teamNameToColor } from "../../common/drivers/driverRegistry";
 
 /* ── ToggleBar ───────────────────────────────────────────── */
 const ToggleBar = ({ activeTab, setActiveTab }) => (
-  <div style={{
-    display: "inline-flex",
-    gap: "2px",
-    background: "var(--md-surface-dim)",
-    border: "1px solid var(--md-outline-variant)",
-    borderRadius: "var(--shape-xs)",
-    padding: "2px",
-  }}>
+  <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white/[0.04]">
     {[
-      { key: "drivers", label: "DRIVER STANDINGS" },
-      { key: "constructors", label: "CONSTRUCTOR STANDINGS" },
+      { key: "drivers", label: "Drivers" },
+      { key: "constructors", label: "Constructors" },
     ].map((tab) => {
       const active = activeTab === tab.key;
       return (
@@ -36,25 +31,9 @@ const ToggleBar = ({ activeTab, setActiveTab }) => (
           key={tab.key}
           type="button"
           onClick={() => setActiveTab(tab.key)}
-          style={{
-            padding: "0.35rem 0.75rem",
-            fontFamily: "var(--font-mono)",
-            fontSize: "0.6rem",
-            fontWeight: active ? 700 : 500,
-            letterSpacing: "0.1em",
-            textTransform: "uppercase",
-            borderRadius: "calc(var(--shape-xs) - 1px)",
-            border: active
-              ? "1px solid rgba(255, 255, 255, 0.12)"
-              : "1px solid transparent",
-            background: active
-              ? "var(--md-surface-container-high)"
-              : "transparent",
-            color: active ? "#ffffff" : "var(--md-on-surface-variant)",
-            cursor: "pointer",
-            transition: "all 100ms ease",
-            outline: "none",
-          }}
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer min-h-[36px] ${
+            active ? "bg-white text-black" : "text-zinc-400 hover:text-white"
+          }`}
         >
           {tab.label}
         </button>
@@ -414,10 +393,9 @@ const ScoreCardPage = ({ year }) => {
       </div>
 
       {isLoading && (
-        <Surface tier="container" className="p-8 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 animate-spin text-[var(--md-primary)] opacity-80" />
-          <span className="ml-2 font-mono text-sm text-[var(--md-on-surface-variant)]">Loading standings classifications…</span>
-        </Surface>
+        <div className="cockpit-surface p-8">
+          <TireLoader size="lg" message="Loading standings..." />
+        </div>
       )}
 
       {isError && !hasAnyData && (
@@ -428,70 +406,71 @@ const ScoreCardPage = ({ year }) => {
         <div className="space-y-6 md3-content-auto">
           {/* Driver Battle Station Head-to-Head Simulator (Only on Drivers tab) */}
           {activeTab === "drivers" && driverRows.length >= 2 && (
-            <Surface tier="container-high" style={{ padding: "1.25rem", borderRadius: "var(--shape-md)" }}>
-              <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                <h3 className="font-display font-black text-xs text-white uppercase tracking-wider">
-                  HEAD-TO-HEAD COMPARISON
+            <section className="cockpit-surface p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <h3 className="text-base font-semibold text-white">
+                  Head-to-Head Comparison
                 </h3>
-                <span className="text-xs font-mono text-[var(--md-on-surface-variant)] uppercase">
-                  SIMULATION SETTINGS
+                <span className="text-xs text-zinc-500">
+                  Points simulator
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Driver A Selector */}
-                <div className="p-4 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]" style={{ borderLeft: `4px solid ${getTeamColorBorder(d1?.team_colour)}`, borderRadius: "var(--shape-md)" }}>
-                  <label className="block text-[11px] font-mono text-[var(--md-on-surface-variant)] uppercase mb-1">DRIVER A</label>
-                  <select
-                    value={d1?.id || ""}
-                    onChange={(e) => setH2hDriver1(e.target.value)}
-                    className="w-full h-10 bg-[var(--md-surface-container-high)] border border-[var(--md-outline)] font-display font-bold text-white px-3"
-                    style={{ borderRadius: "var(--shape-xs)", outline: "none", cursor: "pointer" }}
+                {[
+                  { label: "Driver A", driver: d1, setDriver: setH2hDriver1 },
+                  { label: "Driver B", driver: d2, setDriver: setH2hDriver2 },
+                ].map((slot) => (
+                  <div
+                    key={slot.label}
+                    className="p-4 rounded-xl bg-white/[0.03] space-y-3"
+                    style={{ borderLeft: `3px solid ${getTeamColorBorder(slot.driver?.team_colour)}` }}
                   >
-                    {driverRows.map((r) => (
-                      <option key={r.id} value={r.id}>{r.driver} ({r.constructor})</option>
-                    ))}
-                  </select>
+                    <label className="block text-xs text-zinc-500">{slot.label}</label>
+                    <select
+                      value={slot.driver?.id || ""}
+                      onChange={(e) => slot.setDriver(e.target.value)}
+                      className="w-full h-10 bg-white/[0.05] rounded-lg text-sm font-semibold text-white px-3 cursor-pointer"
+                    >
+                      {driverRows.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.driver} ({r.constructor})
+                        </option>
+                      ))}
+                    </select>
 
-                  <div className="mt-3 flex items-center justify-between font-mono text-[var(--md-on-surface-variant)]">
-                    <span>PTS: <strong className="text-white font-mono">{d1?.points}</strong></span>
-                    <span>WINS: <strong className="text-amber-400 font-mono">{d1?.wins}</strong></span>
-                    <span>POS: <strong className="text-white font-mono">P{d1?.position}</strong></span>
+                    <div className="flex items-center justify-between text-xs text-zinc-400">
+                      <span>
+                        Pts <strong className="font-mono text-white">{slot.driver?.points}</strong>
+                      </span>
+                      <span>
+                        Wins <strong className="font-mono text-white">{slot.driver?.wins}</strong>
+                      </span>
+                      <span>
+                        Pos <strong className="font-mono text-white">P{slot.driver?.position}</strong>
+                      </span>
+                    </div>
                   </div>
-                </div>
-
-                {/* Driver B Selector */}
-                <div className="p-4 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]" style={{ borderLeft: `4px solid ${getTeamColorBorder(d2?.team_colour)}`, borderRadius: "var(--shape-md)" }}>
-                  <label className="block text-[11px] font-mono text-[var(--md-on-surface-variant)] uppercase mb-1">DRIVER B</label>
-                  <select
-                    value={d2?.id || ""}
-                    onChange={(e) => setH2hDriver2(e.target.value)}
-                    className="w-full h-10 bg-[var(--md-surface-container-high)] border border-[var(--md-outline)] font-display font-bold text-white px-3"
-                    style={{ borderRadius: "var(--shape-xs)", outline: "none", cursor: "pointer" }}
-                  >
-                    {driverRows.map((r) => (
-                      <option key={r.id} value={r.id}>{r.driver} ({r.constructor})</option>
-                    ))}
-                  </select>
-
-                  <div className="mt-3 flex items-center justify-between font-mono text-[var(--md-on-surface-variant)]">
-                    <span>PTS: <strong className="text-white font-mono">{d2?.points}</strong></span>
-                    <span>WINS: <strong className="text-amber-400 font-mono">{d2?.wins}</strong></span>
-                    <span>POS: <strong className="text-white font-mono">P{d2?.position}</strong></span>
-                  </div>
-                </div>
+                ))}
               </div>
 
               {/* Point Finish Selection */}
-              <div className="mt-4 pt-4 border-t border-[var(--md-outline-variant)]">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
-                  <div className="flex items-center justify-between bg-black/40 p-2.5 border border-[var(--md-outline-variant)]" style={{ borderRadius: "var(--shape-sm)" }}>
-                    <span>{d1?.driver} hypothetical finish:</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                {[
+                  { driver: d1, val: simAdded1, setVal: setSimAdded1 },
+                  { driver: d2, val: simAdded2, setVal: setSimAdded2 },
+                ].map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between bg-white/[0.03] px-3.5 py-2.5 rounded-xl"
+                  >
+                    <span className="text-zinc-300 font-medium">
+                      {item.driver?.driver} finish
+                    </span>
                     <select
-                      className="bg-[var(--md-surface-container-high)] text-white px-2 py-1 font-bold border border-[var(--md-outline)]"
-                      style={{ borderRadius: "var(--shape-xs)", outline: "none", cursor: "pointer" }}
-                      value={simAdded1}
-                      onChange={(e) => setSimAdded1(Number(e.target.value))}
+                      className="bg-white/[0.06] text-white px-2.5 py-1.5 rounded-lg font-medium cursor-pointer"
+                      value={item.val}
+                      onChange={(e) => item.setVal(Number(e.target.value))}
                     >
                       <option value="25">P1 (+25 pts)</option>
                       <option value="18">P2 (+18 pts)</option>
@@ -503,60 +482,34 @@ const ScoreCardPage = ({ year }) => {
                       <option value="4">P8 (+4 pts)</option>
                       <option value="2">P9 (+2 pts)</option>
                       <option value="1">P10 (+1 pts)</option>
-                      <option value="0">DNF / P11+ (+0 pts)</option>
+                      <option value="0">DNF / P11+ (+0)</option>
                     </select>
                   </div>
+                ))}
+              </div>
 
-                  <div className="flex items-center justify-between bg-black/40 p-2.5 border border-[var(--md-outline-variant)]" style={{ borderRadius: "var(--shape-sm)" }}>
-                    <span>{d2?.driver} hypothetical finish:</span>
-                    <select
-                      className="bg-[var(--md-surface-container-high)] text-white px-2 py-1 font-bold border border-[var(--md-outline)]"
-                      style={{ borderRadius: "var(--shape-xs)", outline: "none", cursor: "pointer" }}
-                      value={simAdded2}
-                      onChange={(e) => setSimAdded2(Number(e.target.value))}
-                    >
-                      <option value="25">P1 (+25 pts)</option>
-                      <option value="18">P2 (+18 pts)</option>
-                      <option value="15">P3 (+15 pts)</option>
-                      <option value="12">P4 (+12 pts)</option>
-                      <option value="10">P5 (+10 pts)</option>
-                      <option value="8">P6 (+8 pts)</option>
-                      <option value="6">P7 (+6 pts)</option>
-                      <option value="4">P8 (+4 pts)</option>
-                      <option value="2">P9 (+2 pts)</option>
-                      <option value="1">P10 (+1 pts)</option>
-                      <option value="0">DNF / P11+ (+0 pts)</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Simulated Outcome Display */}
-                <div style={{
-                  marginTop: "0.875rem",
-                  padding: "0.75rem 1rem",
-                  background: "rgba(0, 229, 200, 0.05)",
-                  border: "1px solid rgba(0, 229, 200, 0.2)",
-                  borderRadius: "var(--shape-sm)",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: "0.5rem",
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "0.65rem",
-                  color: "var(--md-on-surface-variant)",
-                }}>
-                  <span style={{ fontWeight: 700, letterSpacing: "0.08em" }}>SIMULATION FORECAST</span>
-                  <div>
-                    <span style={{ color: getTeamColorBorder(d1?.team_colour), fontWeight: 700 }}>{d1?.driver}</span>: <strong className="text-white text-sm font-mono">{simPoints1} PTS</strong>
-                    <span className="mx-2 text-[var(--md-outline)]">|</span>
-                    <span style={{ color: getTeamColorBorder(d2?.team_colour), fontWeight: 700 }}>{d2?.driver}</span>: <strong className="text-white text-sm font-mono">{simPoints2} PTS</strong>
-                    <span className="mx-2 text-[var(--md-outline)]">|</span>
-                    <span style={{ color: "var(--md-primary)", fontWeight: 700 }}>GAP: {simGap} PTS</span>
-                  </div>
+              {/* Simulated Outcome Display */}
+              <div className="px-4 py-3 rounded-xl bg-white/[0.04] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-zinc-400">Simulated Forecast</span>
+                <div className="flex items-center gap-3 font-mono">
+                  <span>
+                    <span style={{ color: getTeamColorBorder(d1?.team_colour), fontWeight: 700 }}>
+                      {d1?.driver}
+                    </span>{" "}
+                    <strong className="text-white">{simPoints1} pts</strong>
+                  </span>
+                  <span className="text-zinc-600">·</span>
+                  <span>
+                    <span style={{ color: getTeamColorBorder(d2?.team_colour), fontWeight: 700 }}>
+                      {d2?.driver}
+                    </span>{" "}
+                    <strong className="text-white">{simPoints2} pts</strong>
+                  </span>
+                  <span className="text-zinc-600">·</span>
+                  <strong className="text-white">Gap: {simGap} pts</strong>
                 </div>
               </div>
-            </Surface>
+            </section>
           )}
 
           {/* Spoiler Protection Overlay */}
@@ -595,18 +548,14 @@ const ScoreCardPage = ({ year }) => {
 
               {/* Teammate Head-to-Head Points & Wins Split */}
               {driverRows.length > 0 && (
-                <Surface tier="container-high" className="p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="font-mono text-[10px] font-bold tracking-widest text-[#00e5c8] uppercase block">
-                        CONSTRUCTOR INTERNAL BATTLES
-                      </span>
-                      <h3 className="font-mono text-sm font-bold text-white uppercase">
-                        Teammate Head-to-Head
-                      </h3>
-                    </div>
+                <section className="cockpit-surface p-5 sm:p-6 space-y-4">
+                  <div>
+                    <span className="text-xs text-zinc-500 block">Internal Battles</span>
+                    <h3 className="text-base font-semibold text-white">
+                      Teammate Head-to-Head
+                    </h3>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono text-xs">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                     {Object.entries(
                       driverRows.reduce((acc, row) => {
                         const key = row.team || "Other";
@@ -626,24 +575,26 @@ const ScoreCardPage = ({ year }) => {
                         return (
                           <div
                             key={teamName}
-                            className="p-3 rounded bg-black/40 border border-white/10 space-y-2"
+                            className="p-3.5 rounded-xl bg-white/[0.03] space-y-2.5"
                             style={{ borderLeft: `3px solid ${color}` }}
                           >
-                            <div className="flex items-center justify-between text-[10px] text-zinc-400">
-                              <span className="font-bold uppercase">{teamName}</span>
-                              <span>{ptsA + ptsB} TEAM PTS</span>
+                            <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                              <span className="font-medium">{teamName}</span>
+                              <span className="font-mono">{ptsA + ptsB} pts</span>
                             </div>
-                            <div className="flex items-center justify-between">
-                              <span className="font-bold text-white">
-                                {a.driver} <span className="text-[#00e5c8]">({ptsA})</span>
+                            <div className="flex items-center justify-between text-sm">
+                              <span className="font-semibold text-white">
+                                {a.driver}{" "}
+                                <span className="font-mono text-xs text-zinc-400">({ptsA})</span>
                               </span>
-                              <span className="font-bold text-white">
-                                <span className="text-zinc-300">({ptsB})</span> {b.driver}
+                              <span className="font-semibold text-white">
+                                <span className="font-mono text-xs text-zinc-400">({ptsB})</span>{" "}
+                                {b.driver}
                               </span>
                             </div>
-                            <div className="h-2 w-full rounded-full bg-zinc-800 overflow-hidden flex">
+                            <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden flex">
                               <div
-                                className="h-full"
+                                className="h-full transition-all"
                                 style={{ width: `${pctA}%`, backgroundColor: color }}
                               />
                             </div>
@@ -651,7 +602,7 @@ const ScoreCardPage = ({ year }) => {
                         );
                       })}
                   </div>
-                </Surface>
+                </section>
               )}
             </>
           )}

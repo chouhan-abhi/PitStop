@@ -1,6 +1,6 @@
 import React from "react";
 
-import { getTeamColorWithOpacity, getTeamColorBorder } from "../../common/utils/colors";
+import { getTeamColorBorder } from "../../common/utils/colors";
 
 const DataTable = ({
   columns = [],
@@ -12,18 +12,8 @@ const DataTable = ({
   if (!rows.length) {
     return (
       <div
-        style={{
-          padding: "2.5rem",
-          textAlign: "center",
-          fontFamily: "var(--font-mono)",
-          fontSize: "0.7rem",
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-          color: "var(--md-on-surface-variant)",
-          background: "var(--md-surface-container)",
-          border: "1px solid var(--md-outline-variant)",
-          borderRadius: "var(--shape-md)",
-        }}
+        className="p-10 text-center text-xs text-zinc-400 rounded-2xl"
+        style={{ background: "var(--ui-surface)" }}
       >
         {emptyMessage}
       </div>
@@ -32,12 +22,8 @@ const DataTable = ({
 
   return (
     <div
-      className={`overflow-x-auto ${className}`}
-      style={{
-        borderRadius: "var(--shape-md)",
-        border: "1px solid var(--md-outline-variant)",
-        background: "var(--md-surface-container)",
-      }}
+      className={`overflow-x-auto rounded-2xl ${className}`}
+      style={{ background: "var(--ui-surface)" }}
     >
       <table className="data-grid">
         <thead>
@@ -60,7 +46,6 @@ const DataTable = ({
 
             return (
               <tr key={key}>
-                {/* Team color accent stripe on first cell */}
                 {columns.map((col, colIdx) => (
                   <td
                     key={col.key}
