@@ -12,6 +12,7 @@ import {
 
 import LeafletTrackMap from "./Maps/LeafletTrackMap";
 import PodiumPredictionCard from "./Predictions/PodiumPredictionCard";
+import LastRaceSummary from "./LastRaceSummary";
 import LiveSessionBanner from "./ui/LiveSessionBanner";
 import { matchCircuitByEvent } from "../common/maps/circuitGeoJson";
 import { useDriverRegistry } from "../common/drivers/useDriverRegistry";
@@ -107,18 +108,13 @@ export const EventDashboard = ({ eventsData = [], year }) => {
     [positionsData]
   );
 
-  const podium = useMemo(() => {
+  const driversWithPositions = useMemo(() => {
     if (!sessionDrivers.length || !positionsData.length) return [];
     const latestPos = getLatestPositionsForDrivers(positionsData, latestSession);
-    return mergeDriversWithPositions(sessionDrivers, latestPos)
-      .sort((a, b) => (a.position ?? 99) - (b.position ?? 99))
-      .slice(0, 3);
+    return mergeDriversWithPositions(sessionDrivers, latestPos).sort(
+      (a, b) => (a.position ?? 99) - (b.position ?? 99)
+    );
   }, [sessionDrivers, positionsData, latestSession]);
-
-  const actualTop3Acronyms = useMemo(
-    () => podium.map((d) => d.name_acronym).filter(Boolean),
-    [podium]
-  );
 
   return (
     <div className="app-shell py-5 sm:py-8 space-y-6 max-w-6xl mx-auto">
@@ -269,72 +265,23 @@ export const EventDashboard = ({ eventsData = [], year }) => {
         </div>
 
         {/* Podium Prediction for Next Race */}
-        {nextOrLiveEvent ? (
+        {nextOrLiveEvent && (
           <PodiumPredictionCard
             eventKey={nextOrLiveEvent.meeting_key || nextOrLiveEvent.meeting_name}
             eventName={nextOrLiveEvent.meeting_name}
             isCompleted={false}
           />
-        ) : latestCompletedEvent ? (
-          <PodiumPredictionCard
-            eventKey={latestCompletedEvent.meeting_key || latestCompletedEvent.meeting_name}
-            eventName={latestCompletedEvent.meeting_name}
-            isCompleted={true}
-            actualTop3={actualTop3Acronyms}
-          />
-        ) : null}
+        )}
       </section>
 
-      {/* ── 3. LATEST RACE RESULT (COMPACT PODIUM + RATING) ── */}
+      {/* ── 3. LAST RACE SUMMARY (GRAPHICAL PODIUM + KEY STATS) ── */}
       {latestCompletedEvent && (
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="cockpit-surface p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs text-zinc-500 block">Latest Result</span>
-                <h2 className="text-base font-semibold text-white">
-                  {latestCompletedEvent.meeting_name}
-                </h2>
-              </div>
-              <Link
-                to={`/event/${latestCompletedEvent.meeting_key}`}
-                className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 hover:text-white transition-colors"
-              >
-                <span>Full results</span>
-                <ChevronRight size={14} />
-              </Link>
-            </div>
-
-            <div className="divide-y divide-white/[0.06]">
-              {podium.length > 0 ? (
-                podium.map((drv, idx) => (
-                  <div key={drv.driver_number} className="py-2.5 flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-3">
-                      <span className="w-5 text-xs font-mono text-zinc-400">P{drv.position || idx + 1}</span>
-                      <span
-                        className="w-1 h-4 rounded-full"
-                        style={{ backgroundColor: drv.team_colour ? `#${drv.team_colour}` : "#888" }}
-                      />
-                      <span className="font-medium text-white">{drv.full_name || drv.name_acronym}</span>
-                    </div>
-                    <span className="text-xs text-zinc-500">{drv.team_name}</span>
-                  </div>
-                ))
-              ) : (
-                <p className="py-6 text-center text-sm text-zinc-500">Loading podium...</p>
-              )}
-            </div>
-          </div>
-
-          {nextOrLiveEvent && (
-            <PodiumPredictionCard
-              eventKey={latestCompletedEvent.meeting_key || latestCompletedEvent.meeting_name}
-              eventName={latestCompletedEvent.meeting_name}
-              isCompleted={true}
-              actualTop3={actualTop3Acronyms}
-            />
-          )}
-        </section>
+        <LastRaceSummary
+          event={latestCompletedEvent}
+          sessionKey={latestSession}
+          driversWithPositions={driversWithPositions}
+          rawPositions={positionsData}
+        />
       )}
     </div>
   );

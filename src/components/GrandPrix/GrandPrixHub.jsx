@@ -17,7 +17,6 @@ import {
   Radio,
   ExternalLink,
   Download,
-  Star,
 } from "lucide-react";
 
 import calendarText from "../../assets/calendar.ics?raw";
@@ -25,7 +24,6 @@ import CountryFlag from "../ui/CountryFlag";
 import Button from "../ui/Button";
 import LeafletTrackMap from "../Maps/LeafletTrackMap";
 import { matchCircuitByEvent } from "../../common/maps/circuitGeoJson";
-import { usePredictionsStore } from "../../common/storage/predictionsStore";
 
 const downloadIcsEvent = (event) => {
   if (!event?.date_start) return;
@@ -145,8 +143,6 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
       return now <= end;
     }) || allEvents[0];
   }, [allEvents, now]);
-
-  const { ratings } = usePredictionsStore();
 
   const specs = useMemo(() => {
     return getSpecs(nextEvent?.meeting_name, nextEvent?.circuit_short_name);
@@ -306,7 +302,6 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
             const raceDate = new Date(event.date_start);
             const isPast = raceDate < now;
             const roundNumber = Math.max(1, allEvents.indexOf(event) + 1);
-            const ratingObj = ratings[String(event.meeting_key || event.meeting_name)];
 
             return (
               <div
@@ -339,17 +334,9 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-white/[0.05] flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="text-zinc-400">
-                      {raceDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-                    </span>
-                    {ratingObj?.stars > 0 && (
-                      <span className="flex items-center gap-0.5 text-[11px] font-medium text-amber-400">
-                        <Star size={10} fill="#fbbf24" />
-                        {ratingObj.stars}/5
-                      </span>
-                    )}
-                  </div>
+                  <span className="text-zinc-400">
+                    {raceDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                  </span>
                   {event.meeting_key ? (
                     <Link
                       to={`/event/${event.meeting_key}`}

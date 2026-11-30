@@ -1,19 +1,20 @@
 :root {
   color-scheme: dark;
 
-  /* ─── Core Surface Tiers (Minimal Matte Obsidian) ─────── */
-  --md-surface-dim:               #070709;
-  --md-surface:                   #09090b;
-  --md-surface-container-low:     #0e0e11;
-  --md-surface-container:         #111114;
-  --md-surface-container-high:    #18181b;
-  --md-surface-container-highest: #1f1f24;
+  /* ─── Core Surface Tiers (Pure Black OLED Base) ────────── */
+  --md-surface-dim:               #000000;
+  --md-surface:                   #000000;
+  --md-surface-container-low:     #09090b;
+  --md-surface-container:         #0d0d10;
+  --md-surface-container-high:    #141418;
+  --md-surface-container-highest: #1c1c21;
 
   /* ─── Minimal UI Semantic Tokens ─────────────────────── */
-  --ui-bg:             #09090b;
-  --ui-surface:        #111114;
-  --ui-surface-subtle: #18181b;
-  --ui-surface-hover:  #1f1f24;
+  --ui-bg-base:        #000000;
+  --ui-bg:             #050507;
+  --ui-surface:        #0d0d10;
+  --ui-surface-subtle: #141418;
+  --ui-surface-hover:  #1c1c21;
   --ui-border:         rgba(255, 255, 255, 0.06);
   --ui-border-strong:  rgba(255, 255, 255, 0.12);
   --ui-text:           #f4f4f5;
