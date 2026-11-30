@@ -4,6 +4,7 @@ import { Activity, AlertTriangle, CheckCircle2 } from "lucide-react";
 
 import HomeCountdownHero from "./HomeCountdownHero";
 import HomeScheduleSection from "./HomeScheduleSection";
+import PitWallHero from "./PitWall/PitWallHero";
 import SectionHeader from "./ui/SectionHeader";
 import Surface from "./ui/Surface";
 import DataStatusBanner from "./ui/DataStatusBanner";
@@ -376,8 +377,9 @@ const HomeDashboardContent = ({
   return (
     <div className="app-shell py-3 sm:py-5 lg:py-6 flex flex-col gap-3.5 sm:gap-4 animate-apple-fade-in">
       <DataStatusBanner meta={eventsBannerMeta} />
-      <MyTeamHeroCard />
+      <PitWallHero currentMeeting={targetEvent} />
       <LiveSessionBanner currentMeetingKey={targetEvent?.meeting_key} />
+      <MyTeamHeroCard />
       {hasUpcomingEvent && <HomeCountdownHero eventsData={eventsData} />}
       <HomeScheduleSection eventsData={eventsData} />
 

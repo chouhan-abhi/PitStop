@@ -39,6 +39,8 @@ const Dashboard = lazy(() =>
 const EventDetails = lazy(() =>
   import("./components/EventDetails").then((module) => ({ default: module.EventDetails }))
 );
+const GrandPrixPage = lazy(() => import("./components/GrandPrix/GrandPrixPage"));
+const GaragePage = lazy(() => import("./components/Garage/GaragePage"));
 const ArchivesPage = lazy(() => import("./components/ArchivesPage"));
 const DriversPage = lazy(() => import("./components/Drivers/DriversPage"));
 const ScoreCardPage = lazy(() => import("./components/ScoreCard/ScoreCardPage"));
@@ -58,31 +60,40 @@ const getSystemTheme = () =>
   window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 
 const APP_ROUTES = [
-  { to: "/", label: "Home", icon: Home, end: true },
+  { to: "/", label: "Pit Wall", icon: Activity, end: true },
+  { to: "/grand-prix", label: "Grand Prix", icon: Calendar, end: false },
   { to: "/score-card", label: "Standings", icon: Trophy, end: false },
-  { to: "/feed", label: "Feed", icon: Newspaper, end: false },
-  { to: "/profile", label: "Profile", icon: Sliders, end: false },
+  { to: "/garage", label: "Garage", icon: Shield, end: false },
+  { to: "/feed", label: "Radio Wire", icon: Radio, end: false },
 ];
 
 const ROUTE_META = {
-  "/": { title: "OVERVIEW", subtitle: "Race control dashboard" },
-  "/archives": { title: "ARCHIVES", subtitle: "Season timeline" },
-  "/drivers": { title: "DRIVERS", subtitle: "Driver personnel" },
-  "/score-card": { title: "STANDINGS", subtitle: "Championship tables" },
-  "/event": { title: "WEEKEND", subtitle: "Session telemetry" },
+  "/": { title: "PIT WALL", subtitle: "Live telemetry cockpit & race control" },
+  "/grand-prix": { title: "GRAND PRIX", subtitle: "Weekend dossier & season calendar" },
+  "/archives": { title: "CALENDAR", subtitle: "Grand Prix archives" },
+  "/garage": { title: "GARAGE", subtitle: "Constructor dossiers & driver lineup" },
+  "/drivers": { title: "PERSONNEL", subtitle: "Driver registry" },
+  "/score-card": { title: "STANDINGS", subtitle: "Championship tables & battle gap" },
+  "/feed": { title: "RADIO WIRE", subtitle: "Paddock reports & team transmissions" },
+  "/profile": { title: "PREFERENCES", subtitle: "Race control settings" },
+  "/event": { title: "TELEMETRY LAB", subtitle: "Session data & tire strategy" },
 };
 
 const routeRefreshPrefixes = (pathname = "/") => {
   if (pathname.startsWith("/event")) return queryPrefixesByRoute["/event"];
   if (pathname.startsWith("/score-card")) return queryPrefixesByRoute["/score-card"];
   if (pathname.startsWith("/drivers")) return queryPrefixesByRoute["/drivers"];
-  if (pathname.startsWith("/archives")) return queryPrefixesByRoute["/archives"];
+  if (pathname.startsWith("/archives") || pathname.startsWith("/grand-prix")) return queryPrefixesByRoute["/archives"];
   return queryPrefixesByRoute["/"];
 };
 
 const routeMetaForPath = (pathname = "/") => {
   if (pathname.startsWith("/event")) return ROUTE_META["/event"];
   if (pathname.startsWith("/score-card")) return ROUTE_META["/score-card"];
+  if (pathname.startsWith("/grand-prix")) return ROUTE_META["/grand-prix"];
+  if (pathname.startsWith("/garage")) return ROUTE_META["/garage"];
+  if (pathname.startsWith("/feed")) return ROUTE_META["/feed"];
+  if (pathname.startsWith("/profile")) return ROUTE_META["/profile"];
   if (pathname.startsWith("/drivers")) return ROUTE_META["/drivers"];
   if (pathname.startsWith("/archives")) return ROUTE_META["/archives"];
   return ROUTE_META["/"];
@@ -247,14 +258,14 @@ const Sidebar = ({ seasonYear, setSeasonYear, themeMode, cycleTheme, isRefreshin
             marginBottom: "0.375rem",
           }}
         >
-          EXPLORE
+          EXPLORE & SETTINGS
         </div>
         <NavLink
-          to="/drivers"
+          to="/profile"
           className={({ isActive }) => `sidebar-nav-item ${isActive ? "active" : ""}`}
         >
-          <Users size={15} strokeWidth={1.75} />
-          <span style={{ flex: 1 }}>Drivers</span>
+          <Sliders size={15} strokeWidth={1.75} />
+          <span style={{ flex: 1 }}>Preferences</span>
           <ChevronRight size={11} style={{ opacity: 0.3, flexShrink: 0 }} />
         </NavLink>
         <NavLink
@@ -506,8 +517,10 @@ const AppLayout = () => {
             <Suspense fallback={<PageFallback />}>
               <Routes>
                 <Route path="/" element={<Dashboard year={seasonYear} />} />
-                <Route path="/archives" element={<ArchivesPage year={seasonYear} />} />
-                <Route path="/drivers" element={<DriversPage year={seasonYear} />} />
+                <Route path="/grand-prix" element={<GrandPrixPage year={seasonYear} />} />
+                <Route path="/garage" element={<GaragePage />} />
+                <Route path="/archives" element={<GrandPrixPage year={seasonYear} />} />
+                <Route path="/drivers" element={<GaragePage />} />
                 <Route path="/score-card" element={<ScoreCardPage year={seasonYear} />} />
                 <Route path="/standings" element={<ScoreCardPage year={seasonYear} />} />
                 <Route path="/feed" element={<FeedPage />} />

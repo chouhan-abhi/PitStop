@@ -77,6 +77,18 @@
   --danger:       #ef4444;
   --ring:         color-mix(in srgb, var(--md-primary) 40%, transparent);
 
+  /* ─── FIA F1 Telemetry & Cockpit Tokens ─────────────────── */
+  --f1-red:             #e10600;
+  --f1-sector-purple:   #bd34fe;
+  --f1-personal-green:  #00d26a;
+  --f1-caution-yellow:  #ffd000;
+  --f1-drs-neon:        #00f5d4;
+  --f1-shift-blue:      #2e93ff;
+  --f1-carbon-dark:     #06070a;
+  --f1-carbon-surface:  #0c0e15;
+  --f1-carbon-card:     #121520;
+  --f1-carbon-border:   rgba(255, 255, 255, 0.08);
+
   --panel-glass: var(--md-surface-container);
   --panel-solid: var(--md-surface-container);
   --border-strong: var(--md-outline-variant);

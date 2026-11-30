@@ -629,3 +629,37 @@ button, input, select, textarea {
   }
 }
 
+/* ─── Motorsport Pit Wall & Cockpit Styling ──────────────── */
+.carbon-bg {
+  background-color: var(--f1-carbon-dark);
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.cockpit-surface {
+  background: linear-gradient(180deg, var(--f1-carbon-card) 0%, var(--f1-carbon-surface) 100%);
+  border: 1px solid var(--f1-carbon-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes revLimitFlash {
+  0%, 100% { opacity: 1; filter: brightness(1.6) drop-shadow(0 0 8px #2e93ff); }
+  50% { opacity: 0.3; filter: brightness(0.8); }
+}
+
+.rev-flash {
+  animation: revLimitFlash 0.12s infinite;
+}
+
+@keyframes pulseCaution {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.flag-caution-pulse {
+  animation: pulseCaution 0.8s infinite;
+}
+
+
