@@ -596,6 +596,67 @@ const ScoreCardPage = ({ year }) => {
                 series={activeTab === "drivers" ? driverSeries : teamSeries}
                 collapsible
               />
+
+              {/* Teammate Head-to-Head Points & Wins Split */}
+              {driverRows.length > 0 && (
+                <Surface tier="container-high" className="p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="font-mono text-[10px] font-bold tracking-widest text-[#00e5c8] uppercase block">
+                        CONSTRUCTOR INTERNAL BATTLES
+                      </span>
+                      <h3 className="font-mono text-sm font-bold text-white uppercase">
+                        Teammate Head-to-Head
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono text-xs">
+                    {Object.entries(
+                      driverRows.reduce((acc, row) => {
+                        const key = row.team || "Other";
+                        if (!acc[key]) acc[key] = [];
+                        acc[key].push(row);
+                        return acc;
+                      }, {})
+                    )
+                      .filter(([, pair]) => pair.length >= 2)
+                      .map(([teamName, pair]) => {
+                        const [a, b] = pair;
+                        const ptsA = Number(a.points) || 0;
+                        const ptsB = Number(b.points) || 0;
+                        const total = ptsA + ptsB || 1;
+                        const pctA = Math.round((ptsA / total) * 100);
+                        const color = getTeamColorBorder(a.team_colour);
+                        return (
+                          <div
+                            key={teamName}
+                            className="p-3 rounded bg-black/40 border border-white/10 space-y-2"
+                            style={{ borderLeft: `3px solid ${color}` }}
+                          >
+                            <div className="flex items-center justify-between text-[10px] text-zinc-400">
+                              <span className="font-bold uppercase">{teamName}</span>
+                              <span>{ptsA + ptsB} TEAM PTS</span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="font-bold text-white">
+                                {a.driver} <span className="text-[#00e5c8]">({ptsA})</span>
+                              </span>
+                              <span className="font-bold text-white">
+                                <span className="text-zinc-300">({ptsB})</span> {b.driver}
+                              </span>
+                            </div>
+                            <div className="h-2 w-full rounded-full bg-zinc-800 overflow-hidden flex">
+                              <div
+                                className="h-full"
+                                style={{ width: `${pctA}%`, backgroundColor: color }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </Surface>
+              )}
             </>
           )}
         </div>

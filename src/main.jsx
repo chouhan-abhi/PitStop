@@ -8,6 +8,7 @@ import App from "./App";
 import { runStorageMigration } from "./common/storage";
 import { queryClient } from "./common/utils/queryClient";
 
+import "leaflet/dist/leaflet.css";
 import "./index.css";
 
 // Set dark theme by default

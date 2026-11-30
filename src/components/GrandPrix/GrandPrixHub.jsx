@@ -16,11 +16,45 @@ import {
   Flag,
   Radio,
   ExternalLink,
+  Download,
+  Star,
 } from "lucide-react";
 
 import calendarText from "../../assets/calendar.ics?raw";
 import CountryFlag from "../ui/CountryFlag";
 import Button from "../ui/Button";
+import LeafletTrackMap from "../Maps/LeafletTrackMap";
+import { matchCircuitByEvent } from "../../common/maps/circuitGeoJson";
+import { usePredictionsStore } from "../../common/storage/predictionsStore";
+
+const downloadIcsEvent = (event) => {
+  if (!event?.date_start) return;
+  const start = new Date(event.date_start);
+  const end = event.date_end
+    ? new Date(event.date_end)
+    : new Date(start.getTime() + 2 * 60 * 60 * 1000);
+  const fmt = (d) => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//PitStop F1//EN",
+    "BEGIN:VEVENT",
+    `DTSTART:${fmt(start)}`,
+    `DTEND:${fmt(end)}`,
+    `SUMMARY:${event.meeting_name || "Formula 1 Grand Prix"}`,
+    `LOCATION:${event.location || event.country_name || ""}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+
+  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${(event.meeting_name || "f1-gp").toLowerCase().replace(/\s+/g, "-")}.ics`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
 
 const CIRCUIT_SPECS = {
   bahrain: { length: "5.412 KM", laps: "57 LAPS", record: "1:31.447 (De la Rosa, 2005)", downforce: "Medium", tireCompounds: "C1 · C2 · C3" },
@@ -112,9 +146,22 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
     }) || allEvents[0];
   }, [allEvents, now]);
 
+  const { ratings } = usePredictionsStore();
+
   const specs = useMemo(() => {
     return getSpecs(nextEvent?.meeting_name, nextEvent?.circuit_short_name);
   }, [nextEvent]);
+
+  const nextCircuit = useMemo(
+    () =>
+      matchCircuitByEvent(
+        nextEvent?.meeting_name,
+        nextEvent?.circuit_short_name,
+        nextEvent?.location,
+        nextEvent?.country_name
+      ),
+    [nextEvent]
+  );
 
   // Countdown calculations
   const countdown = useMemo(() => {
@@ -163,14 +210,23 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
             </div>
           </div>
 
-          {/* Timezone Switcher */}
-          <button
-            onClick={() => setShowTrackTime((s) => !s)}
-            className="flex items-center gap-1.5 px-3 py-1 rounded bg-black/40 border border-white/10 text-xs font-mono font-bold text-zinc-300 hover:text-white transition-colors cursor-pointer"
-          >
-            <Clock size={12} className="text-amber-400" />
-            <span>{showTrackTime ? "TRACK LOCAL TIME" : "USER LOCAL TIME"}</span>
-          </button>
+          {/* Timezone Switcher + ICS Export */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => downloadIcsEvent(nextEvent)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono font-bold text-white transition-colors cursor-pointer min-h-[36px]"
+            >
+              <Download size={12} className="text-[#00e5c8]" />
+              <span>ADD TO CALENDAR (.ICS)</span>
+            </button>
+            <button
+              onClick={() => setShowTrackTime((s) => !s)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-black/40 border border-white/10 text-xs font-mono font-bold text-zinc-300 hover:text-white transition-colors cursor-pointer min-h-[36px]"
+            >
+              <Clock size={12} className="text-amber-400" />
+              <span>{showTrackTime ? "TRACK LOCAL TIME" : "USER LOCAL TIME"}</span>
+            </button>
+          </div>
         </div>
 
         {/* Main Event Title & Flag */}
@@ -317,9 +373,17 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between font-mono text-xs">
-                  <span className="text-zinc-500 text-[11px]">
-                    {raceDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-zinc-500 text-[11px]">
+                      {raceDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                    </span>
+                    {ratings[String(event.meeting_key || event.meeting_name)]?.stars > 0 && (
+                      <span className="flex items-center gap-0.5 text-[10px] font-bold text-[#ffd000]">
+                        <Star size={10} fill="#ffd000" />
+                        {ratings[String(event.meeting_key || event.meeting_name)].stars}/5
+                      </span>
+                    )}
+                  </div>
                   {event.meeting_key ? (
                     <Link
                       to={`/event/${event.meeting_key}`}

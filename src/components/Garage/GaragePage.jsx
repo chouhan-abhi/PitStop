@@ -1,5 +1,6 @@
 // src/components/Garage/GaragePage.jsx
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Shield,
   Star,
@@ -16,7 +17,6 @@ import {
 } from "lucide-react";
 
 import { F1_TEAMS, usePersonalization } from "../../common/storage/personalizationStore";
-import { f1Audio } from "../../common/utils/audioFX";
 
 const TEAM_DETAILS = {
   mclaren: {
@@ -141,7 +141,6 @@ export const GaragePage = () => {
 
   const handleSelectTeam = (teamId) => {
     setSelectedTeamId(teamId);
-    f1Audio.playGearShift();
   };
 
   const handleSetFavorite = () => {
@@ -150,11 +149,10 @@ export const GaragePage = () => {
     } else {
       setFavoriteTeam(currentTeam.id);
     }
-    f1Audio.playRadioChirp();
   };
 
   return (
-    <div className="space-y-8">
+    <div className="app-shell py-4 sm:py-6 space-y-6">
       {/* ── 1. CONSTRUCTOR GARAGE HEADER ── */}
       <div className="cockpit-surface p-6 sm:p-8 rounded-xl border border-white/10 relative overflow-hidden">
         <div
@@ -351,11 +349,8 @@ export const GaragePage = () => {
               </span>
             </div>
             <button
-              onClick={() => {
-                toggleSpoilerMode();
-                f1Audio.playGearShift();
-              }}
-              className={`px-4 py-2 rounded font-mono text-xs font-bold transition-all cursor-pointer ${
+              onClick={toggleSpoilerMode}
+              className={`px-4 py-2 rounded font-mono text-xs font-bold transition-all cursor-pointer min-h-[40px] ${
                 prefs.spoilerMode
                   ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
                   : "bg-white/5 text-zinc-400 border border-white/10"
@@ -365,24 +360,30 @@ export const GaragePage = () => {
             </button>
           </div>
 
-          {/* Sound FX Audio Engine */}
-          <div className="flex items-center justify-between p-4 rounded-lg bg-black/40 border border-white/5">
+          {/* Paddock News & Real Team Radio */}
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg bg-black/40 border border-white/5">
             <div>
               <span className="font-mono text-sm font-bold text-white block">
-                PIT WALL SOUND FX ENGINE
+                PADDOCK WIRE & TEAM RADIO
               </span>
               <span className="font-mono text-xs text-zinc-400 block mt-0.5">
-                Synthesized team radio squelch tones, shift clicks, and rev alerts via Web Audio API.
+                Read the latest F1 news filtered by your favorite team, or listen to real OpenF1 MP3 team radios in Track & Sim.
               </span>
             </div>
-            <button
-              onClick={() => {
-                f1Audio.playRadioChirp();
-              }}
-              className="px-4 py-2 rounded bg-[#00e5c8]/20 hover:bg-[#00e5c8]/30 border border-[#00e5c8]/40 text-[#00e5c8] font-mono text-xs font-bold transition-colors cursor-pointer"
-            >
-              TEST RADIO BEEP
-            </button>
+            <div className="flex items-center gap-2">
+              <Link
+                to="/feed"
+                className="px-4 py-2 rounded bg-white/10 hover:bg-white/15 border border-white/15 text-white font-mono text-xs font-bold transition-colors min-h-[40px] flex items-center"
+              >
+                PADDOCK NEWS
+              </Link>
+              <Link
+                to="/track-sim"
+                className="px-4 py-2 rounded bg-[#00e5c8]/20 hover:bg-[#00e5c8]/30 border border-[#00e5c8]/40 text-[#00e5c8] font-mono text-xs font-bold transition-colors min-h-[40px] flex items-center"
+              >
+                REAL RADIO IN TRACK SIM
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -23,6 +23,7 @@ import {
   Shield,
   Clock,
   Calendar,
+  Compass,
   ChevronRight,
   Radio,
   Newspaper,
@@ -40,6 +41,7 @@ const Dashboard = lazy(() =>
 const EventDetails = lazy(() =>
   import("./components/EventDetails").then((module) => ({ default: module.EventDetails }))
 );
+const TrackSimPage = lazy(() => import("./components/TrackSim/TrackSimPage"));
 const GrandPrixPage = lazy(() => import("./components/GrandPrix/GrandPrixPage"));
 const GaragePage = lazy(() => import("./components/Garage/GaragePage"));
 const ArchivesPage = lazy(() => import("./components/ArchivesPage"));
@@ -61,20 +63,23 @@ const getSystemTheme = () =>
   window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 
 const APP_ROUTES = [
-  { to: "/", label: "Pit Wall", icon: Activity, end: true },
-  { to: "/grand-prix", label: "Grand Prix", icon: Calendar, end: false },
-  { to: "/score-card", label: "Standings", icon: Trophy, end: false },
+  { to: "/", label: "Home", icon: Home, end: true },
+  { to: "/track-sim", label: "Track Sim", icon: Compass, end: false },
+  { to: "/standings", label: "Standings", icon: Trophy, end: false },
+  { to: "/calendar", label: "Calendar", icon: Calendar, end: false },
   { to: "/garage", label: "Garage", icon: Shield, end: false },
-  { to: "/feed", label: "Radio Wire", icon: Radio, end: false },
 ];
 
 const ROUTE_META = {
-  "/": { title: "PIT WALL", subtitle: "Live telemetry cockpit & race control" },
+  "/": { title: "HOME", subtitle: "Weekend command, standings & predictions" },
+  "/track-sim": { title: "TRACK & SIM", subtitle: "Real-map OpenF1 replay, ghost duel & circuits" },
+  "/calendar": { title: "CALENDAR", subtitle: "Local-time schedules & race ratings" },
   "/grand-prix": { title: "GRAND PRIX", subtitle: "Weekend dossier & season calendar" },
   "/archives": { title: "CALENDAR", subtitle: "Grand Prix archives" },
   "/garage": { title: "GARAGE", subtitle: "Constructor dossiers & driver lineup" },
   "/drivers": { title: "PERSONNEL", subtitle: "Driver registry" },
-  "/score-card": { title: "STANDINGS", subtitle: "Championship tables & battle gap" },
+  "/standings": { title: "STANDINGS", subtitle: "Championship tables & teammate H2H" },
+  "/score-card": { title: "STANDINGS", subtitle: "Championship tables & teammate H2H" },
   "/feed": { title: "RADIO WIRE", subtitle: "Paddock reports & team transmissions" },
   "/profile": { title: "PREFERENCES", subtitle: "Race control settings" },
   "/event": { title: "TELEMETRY LAB", subtitle: "Session data & tire strategy" },
@@ -82,15 +87,18 @@ const ROUTE_META = {
 
 const routeRefreshPrefixes = (pathname = "/") => {
   if (pathname.startsWith("/event")) return queryPrefixesByRoute["/event"];
-  if (pathname.startsWith("/score-card")) return queryPrefixesByRoute["/score-card"];
+  if (pathname.startsWith("/score-card") || pathname.startsWith("/standings")) return queryPrefixesByRoute["/score-card"];
   if (pathname.startsWith("/drivers")) return queryPrefixesByRoute["/drivers"];
-  if (pathname.startsWith("/archives") || pathname.startsWith("/grand-prix")) return queryPrefixesByRoute["/archives"];
+  if (pathname.startsWith("/archives") || pathname.startsWith("/grand-prix") || pathname.startsWith("/calendar")) return queryPrefixesByRoute["/archives"];
   return queryPrefixesByRoute["/"];
 };
 
 const routeMetaForPath = (pathname = "/") => {
   if (pathname.startsWith("/event")) return ROUTE_META["/event"];
+  if (pathname.startsWith("/track-sim")) return ROUTE_META["/track-sim"];
+  if (pathname.startsWith("/standings")) return ROUTE_META["/standings"];
   if (pathname.startsWith("/score-card")) return ROUTE_META["/score-card"];
+  if (pathname.startsWith("/calendar")) return ROUTE_META["/calendar"];
   if (pathname.startsWith("/grand-prix")) return ROUTE_META["/grand-prix"];
   if (pathname.startsWith("/garage")) return ROUTE_META["/garage"];
   if (pathname.startsWith("/feed")) return ROUTE_META["/feed"];
@@ -518,6 +526,8 @@ const AppLayout = () => {
             <Suspense fallback={<PageFallback />}>
               <Routes>
                 <Route path="/" element={<Dashboard year={seasonYear} />} />
+                <Route path="/track-sim" element={<TrackSimPage year={seasonYear} />} />
+                <Route path="/calendar" element={<GrandPrixPage year={seasonYear} />} />
                 <Route path="/grand-prix" element={<GrandPrixPage year={seasonYear} />} />
                 <Route path="/garage" element={<GaragePage />} />
                 <Route path="/archives" element={<GrandPrixPage year={seasonYear} />} />
