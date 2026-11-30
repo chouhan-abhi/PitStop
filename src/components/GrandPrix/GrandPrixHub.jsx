@@ -193,125 +193,104 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
   }, [filteredEvents, page, pageSize]);
 
   return (
-    <div className="space-y-8">
-      {/* ── 1. NEXT GRAND PRIX COMMAND DOSSIER ── */}
-      <div className="cockpit-surface p-6 sm:p-8 rounded-xl border border-white/10 relative overflow-hidden">
-        {/* Ambient track stripe */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#e10600] via-[#00e5c8] to-[#bd34fe]" />
-
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div className="space-y-6 max-w-6xl mx-auto">
+      {/* ── 1. NEXT GRAND PRIX SUMMARY ── */}
+      <div className="cockpit-surface p-5 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
           <div className="flex items-center gap-3">
-            <span className="px-2.5 py-1 rounded bg-[#e10600]/20 border border-[#e10600]/40 text-[#e10600] font-mono text-xs font-black tracking-widest uppercase">
-              NEXT GRAND PRIX
+            <span className="px-2.5 py-1 rounded-full bg-[#e10600]/15 text-[#ff4b45] text-xs font-semibold">
+              Next Grand Prix
             </span>
-            <div className="flex items-center gap-2 text-zinc-400 font-mono text-xs">
-              <MapPin size={13} className="text-[#00e5c8]" />
-              <span>{nextEvent?.location || "Melbourne, Australia"}</span>
-            </div>
+            <span className="text-zinc-400 text-xs flex items-center gap-1.5">
+              <MapPin size={13} className="text-zinc-500" />
+              {nextEvent?.location || "Melbourne, Australia"}
+            </span>
           </div>
 
-          {/* Timezone Switcher + ICS Export */}
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => downloadIcsEvent(nextEvent)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono font-bold text-white transition-colors cursor-pointer min-h-[36px]"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-xs font-medium text-white transition-colors cursor-pointer min-h-[38px]"
             >
-              <Download size={12} className="text-[#00e5c8]" />
-              <span>ADD TO CALENDAR (.ICS)</span>
+              <Download size={13} className="text-zinc-400" />
+              <span>Add to Calendar</span>
             </button>
             <button
               onClick={() => setShowTrackTime((s) => !s)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-black/40 border border-white/10 text-xs font-mono font-bold text-zinc-300 hover:text-white transition-colors cursor-pointer min-h-[36px]"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/10 text-xs font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer min-h-[38px]"
             >
-              <Clock size={12} className="text-amber-400" />
-              <span>{showTrackTime ? "TRACK LOCAL TIME" : "USER LOCAL TIME"}</span>
+              <Clock size={13} className="text-zinc-400" />
+              <span>{showTrackTime ? "Track Time" : "Local Time"}</span>
             </button>
           </div>
         </div>
 
-        {/* Main Event Title & Flag */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-6">
           <div>
-            <h1 className="font-mono text-2xl sm:text-4xl font-black text-white tracking-tight uppercase">
-              {nextEvent?.meeting_name || "AUSTRALIAN GRAND PRIX"}
+            <h1 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">
+              {nextEvent?.meeting_name || "Australian Grand Prix"}
             </h1>
-            <p className="font-mono text-xs sm:text-sm text-zinc-400 mt-1">
-              ROUND 1 · {nextEvent?.circuit_short_name || "Albert Park Circuit"}
+            <p className="text-sm text-zinc-400 mt-1">
+              {nextEvent?.circuit_short_name || "Albert Park Circuit"}
             </p>
           </div>
 
-          {/* Digital Countdown Timer */}
-          <div className="flex items-center gap-2 sm:gap-3 bg-black/60 p-3 rounded-lg border border-white/10">
-            <div className="text-center px-2 sm:px-3">
-              <span className="font-mono text-2xl sm:text-3xl font-black text-white tabular-nums block">
-                {String(countdown.days).padStart(2, "0")}
-              </span>
-              <span className="font-mono text-[9px] text-zinc-500 uppercase tracking-wider">DAYS</span>
-            </div>
-            <span className="font-mono text-xl text-zinc-600 font-bold">:</span>
-            <div className="text-center px-2 sm:px-3">
-              <span className="font-mono text-2xl sm:text-3xl font-black text-white tabular-nums block">
-                {String(countdown.hours).padStart(2, "0")}
-              </span>
-              <span className="font-mono text-[9px] text-zinc-500 uppercase tracking-wider">HRS</span>
-            </div>
-            <span className="font-mono text-xl text-zinc-600 font-bold">:</span>
-            <div className="text-center px-2 sm:px-3">
-              <span className="font-mono text-2xl sm:text-3xl font-black text-white tabular-nums block">
-                {String(countdown.minutes).padStart(2, "0")}
-              </span>
-              <span className="font-mono text-[9px] text-zinc-500 uppercase tracking-wider">MIN</span>
-            </div>
-            <span className="font-mono text-xl text-zinc-600 font-bold">:</span>
-            <div className="text-center px-2 sm:px-3">
-              <span className="font-mono text-2xl sm:text-3xl font-black text-[#00e5c8] tabular-nums block">
-                {String(countdown.seconds).padStart(2, "0")}
-              </span>
-              <span className="font-mono text-[9px] text-[#00e5c8] uppercase tracking-wider">SEC</span>
-            </div>
+          {/* Clean Digital Countdown */}
+          <div className="inline-flex items-center gap-4 bg-white/[0.03] px-4 py-3 rounded-xl border border-white/[0.07]">
+            {[
+              { val: countdown.days, label: "Days" },
+              { val: countdown.hours, label: "Hrs" },
+              { val: countdown.minutes, label: "Min" },
+              { val: countdown.seconds, label: "Sec" },
+            ].map((u) => (
+              <div key={u.label} className="text-center min-w-[38px]">
+                <span className="font-mono text-2xl font-bold text-white tabular-nums block leading-none">
+                  {String(u.val).padStart(2, "0")}
+                </span>
+                <span className="text-[11px] text-zinc-500 mt-1 block">{u.label}</span>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Technical Circuit Dossier Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-black/40 p-4 rounded-lg border border-white/5 font-mono text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white/[0.02] p-4 rounded-xl border border-white/[0.06] text-xs">
           <div>
-            <span className="text-[10px] text-zinc-500 block uppercase">CIRCUIT LENGTH</span>
-            <span className="font-bold text-white text-sm">{specs.length}</span>
+            <span className="text-zinc-500 block">Circuit Length</span>
+            <span className="font-semibold text-white text-sm mt-0.5 block">{specs.length}</span>
           </div>
           <div>
-            <span className="text-[10px] text-zinc-500 block uppercase">RACE DISTANCE</span>
-            <span className="font-bold text-white text-sm">{specs.laps}</span>
+            <span className="text-zinc-500 block">Race Distance</span>
+            <span className="font-semibold text-white text-sm mt-0.5 block">{specs.laps}</span>
           </div>
           <div>
-            <span className="text-[10px] text-zinc-500 block uppercase">DOWNFORCE LEVEL</span>
-            <span className="font-bold text-[#ffd000] text-sm">{specs.downforce}</span>
+            <span className="text-zinc-500 block">Downforce</span>
+            <span className="font-semibold text-white text-sm mt-0.5 block">{specs.downforce}</span>
           </div>
           <div>
-            <span className="text-[10px] text-zinc-500 block uppercase">PIRELLI TYRES</span>
-            <span className="font-bold text-[#00e5c8] text-sm">{specs.tireCompounds}</span>
+            <span className="text-zinc-500 block">Tyre Allocation</span>
+            <span className="font-semibold text-white text-sm mt-0.5 block">{specs.tireCompounds}</span>
           </div>
         </div>
       </div>
 
-      {/* ── 2. FULL SEASON CALENDAR TIMELINE ── */}
-      <div className="cockpit-surface p-6 rounded-xl border border-white/10">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-white/10">
+      {/* ── 2. SEASON CALENDAR ── */}
+      <div className="cockpit-surface p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
-            <h2 className="font-mono text-lg font-bold text-white tracking-wide uppercase flex items-center gap-2">
+            <h2 className="text-lg font-semibold text-white flex items-center gap-2">
               <Calendar size={18} className="text-[#e10600]" />
-              {year} CHAMPIONSHIP CALENDAR & ARCHIVES
+              <span>{year} Season Calendar</span>
             </h2>
-            <p className="font-mono text-xs text-zinc-400 mt-0.5">
-              Select any Grand Prix round for weekend telemetry and classification
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Select a Grand Prix for full session telemetry and results
             </p>
           </div>
 
-          {/* Filter Pills */}
-          <div className="flex items-center gap-1.5 p-1 bg-black/40 rounded-md border border-white/5">
+          <div className="flex items-center gap-1 p-1 bg-white/[0.03] rounded-lg border border-white/[0.07]">
             <button
               onClick={() => { setFilterMode("all"); setPage(1); }}
-              className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
-                filterMode === "all" ? "bg-[#e10600] text-white" : "text-zinc-400 hover:text-white"
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                filterMode === "all" ? "bg-white text-black" : "text-zinc-400 hover:text-white"
               }`}
             >
               ALL ({allEvents.length})
