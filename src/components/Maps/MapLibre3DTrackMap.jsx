@@ -1,7 +1,16 @@
 // src/components/Maps/MapLibre3DTrackMap.jsx
 import React, { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
-import { Layers, Maximize2, Compass, Video } from "lucide-react";
+import {
+  Layers,
+  Maximize2,
+  Minimize2,
+  Compass,
+  Video,
+  Tag,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 
 import { fetchCircuitGeoJson, extractLatLngLine } from "../../common/maps/circuitGeoJson";
 import TireLoader from "../Common/TireLoader";
@@ -61,6 +70,7 @@ export const MapLibre3DTrackMap = ({
   heightClass = "h-[58vh] min-h-[420px] lg:h-[68vh]",
   children = null,
 }) => {
+  const wrapperRef = useRef(null);
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerCacheRef = useRef(new Map());
@@ -70,6 +80,9 @@ export const MapLibre3DTrackMap = ({
 
   const [mapStyle, setMapStyle] = useState("dark");
   const [is3D, setIs3D] = useState(true);
+  const [followPreset, setFollowPreset] = useState("chase"); // 'chase' | 'heli' | 'top'
+  const [showLabels, setShowLabels] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [loadingGeo, setLoadingGeo] = useState(false);
 
   // Helper to add/update GeoJSON circuit source & layers
@@ -140,6 +153,16 @@ export const MapLibre3DTrackMap = ({
       map.remove();
       mapRef.current = null;
     };
+  }, []);
+
+  // Sync fullscreen state
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+      setTimeout(() => mapRef.current?.resize(), 60);
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
 
   // 2. Toggle 3D pitch vs 2D top-down
@@ -234,6 +257,7 @@ export const MapLibre3DTrackMap = ({
           dot.style.border = `2px solid ${isSelected ? "#ffffff" : "#000000"}`;
         }
         if (tag) {
+          tag.style.display = showLabels || isSelected ? "inline-block" : "none";
           tag.style.background = isSelected ? "#e10600" : "rgba(0,0,0,0.85)";
           tag.style.color = "#ffffff";
         }
@@ -292,20 +316,27 @@ export const MapLibre3DTrackMap = ({
       const prev = prevDriverLatLngRef.current;
       const curr = followedCar.latLng;
       const dist = prev ? Math.hypot(curr[0] - prev[0], curr[1] - prev[1]) : 0;
-      const bearing = dist > 0.00005 ? computeBearingDeg(prev, curr) : map.getBearing();
+      const heading = dist > 0.00005 ? computeBearingDeg(prev, curr) : map.getBearing();
       prevDriverLatLngRef.current = curr;
+
+      const presetConfig =
+        followPreset === "chase"
+          ? { zoom: 17.1, pitch: is3D ? 64 : 0, bearing: heading }
+          : followPreset === "heli"
+          ? { zoom: 15.8, pitch: is3D ? 48 : 0, bearing: heading }
+          : { zoom: 16.3, pitch: 0, bearing: 0 };
 
       map.easeTo({
         center: [curr[1], curr[0]],
-        zoom: 16.3,
-        pitch: is3D ? 58 : 0,
-        bearing,
+        zoom: presetConfig.zoom,
+        pitch: presetConfig.pitch,
+        bearing: presetConfig.bearing,
         duration: 240,
       });
     } else {
       prevDriverLatLngRef.current = null;
     }
-  }, [cars, selectedDriverNumber, followDriver, is3D, onSelectDriver]);
+  }, [cars, selectedDriverNumber, followDriver, followPreset, showLabels, is3D, onSelectDriver]);
 
   const handleRecenter = () => {
     const map = mapRef.current;
@@ -320,60 +351,172 @@ export const MapLibre3DTrackMap = ({
     }
   };
 
+  const handleToggleFollow = () => {
+    if (!onToggleFollow) return;
+    if (!followDriver && !selectedDriverNumber && cars.length > 0 && onSelectDriver) {
+      onSelectDriver(cars[0].driverNumber);
+    }
+    onToggleFollow(!followDriver);
+  };
+
+  const handleCycleDriver = (dir) => {
+    if (!cars.length || !onSelectDriver) return;
+    const idx = cars.findIndex((c) => String(c.driverNumber) === String(selectedDriverNumber));
+    const nextIdx =
+      idx === -1 ? 0 : (idx + dir + cars.length) % cars.length;
+    onSelectDriver(cars[nextIdx].driverNumber);
+    if (onToggleFollow && !followDriver) onToggleFollow(true);
+  };
+
+  const handleToggleFullscreen = () => {
+    if (!wrapperRef.current) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else {
+      wrapperRef.current.requestFullscreen?.().catch(() => {});
+    }
+  };
+
+  const followedDriverObj = cars.find(
+    (c) => String(c.driverNumber) === String(selectedDriverNumber)
+  );
+
   return (
-    <div className={`relative w-full ${heightClass} rounded-2xl overflow-hidden bg-black`}>
+    <div
+      ref={wrapperRef}
+      className={`relative w-full ${isFullscreen ? "h-screen" : heightClass} rounded-2xl overflow-hidden bg-black`}
+    >
       <div ref={containerRef} className="w-full h-full" />
 
-      {/* Glass Timing Tower Overlay Slot */}
+      {/* Glass Timing Tower & Bottom-Left Event Overlay Slot */}
       {children}
 
-      {/* Top-right 3D / Follow / Satellite / Recenter Controls */}
-      <div className="absolute top-3 right-3 z-20 flex flex-wrap items-center gap-1.5">
-        {selectedDriverNumber && onToggleFollow && (
+      {/* Top-right Follow Camera + Map Controls */}
+      <div className="absolute top-3 right-3 z-20 flex flex-col items-end gap-1.5">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          {cars.length > 0 && onToggleFollow && (
+            <div className="flex items-center rounded-lg backdrop-blur-md bg-black/70 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => handleCycleDriver(-1)}
+                className="p-1.5 text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                title="Previous Driver"
+                aria-label="Previous Driver"
+              >
+                <ChevronLeft size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleFollow}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  followDriver
+                    ? "bg-[#e10600] text-white"
+                    : "text-zinc-200 hover:bg-white/10"
+                }`}
+              >
+                <Video size={13} />
+                <span>
+                  {followDriver && followedDriverObj
+                    ? `Following ${followedDriverObj.acronym}`
+                    : "Follow"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCycleDriver(1)}
+                className="p-1.5 text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                title="Next Driver"
+                aria-label="Next Driver"
+              >
+                <ChevronRight size={13} />
+              </button>
+            </div>
+          )}
+
           <button
             type="button"
-            onClick={() => onToggleFollow(!followDriver)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg backdrop-blur-md text-xs font-semibold transition-colors cursor-pointer ${
-              followDriver
-                ? "bg-[#e10600] text-white"
-                : "bg-black/70 hover:bg-black/85 text-zinc-200"
+            onClick={() => setShowLabels((v) => !v)}
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg backdrop-blur-md text-xs font-semibold transition-colors cursor-pointer ${
+              showLabels
+                ? "bg-black/75 text-white"
+                : "bg-black/55 text-zinc-400 hover:text-white"
             }`}
+            title="Toggle driver tags"
           >
-            <Video size={13} />
-            <span>{followDriver ? "Following" : "Follow Driver"}</span>
+            <Tag size={12} />
+            <span className="hidden sm:inline">Tags</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setIs3D((v) => !v)}
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg backdrop-blur-md text-xs font-semibold transition-colors cursor-pointer ${
+              is3D ? "bg-[#e10600] text-white" : "bg-black/70 text-zinc-200 hover:bg-black/85"
+            }`}
+            title="Toggle 3D Perspective"
+          >
+            <Compass size={12} />
+            <span>{is3D ? "3D" : "2D"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMapStyle((s) => (s === "dark" ? "satellite" : "dark"))}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg backdrop-blur-md bg-black/70 hover:bg-black/85 text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
+          >
+            <Layers size={12} />
+            <span>{mapStyle === "dark" ? "Satellite" : "Map"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRecenter}
+            className="p-1.5 rounded-lg backdrop-blur-md bg-black/70 hover:bg-black/85 text-zinc-200 transition-colors cursor-pointer"
+            title="Fit full circuit"
+            aria-label="Fit full circuit"
+          >
+            <Maximize2 size={14} />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleFullscreen}
+            className="p-1.5 rounded-lg backdrop-blur-md bg-black/70 hover:bg-black/85 text-zinc-200 transition-colors cursor-pointer"
+            title={isFullscreen ? "Exit Fullscreen" : "Fullscreen Map"}
+            aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen Map"}
+          >
+            {isFullscreen ? <Minimize2 size={14} /> : <Compass size={14} className="hidden" />}
+            {!isFullscreen && (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+              </svg>
+            )}
+          </button>
+        </div>
+
+        {/* Camera Angle Presets when Following */}
+        {followDriver && (
+          <div className="flex items-center gap-1 p-1 rounded-lg backdrop-blur-md bg-black/70 text-[11px] font-mono">
+            {[
+              { id: "chase", label: "Chase" },
+              { id: "heli", label: "Heli" },
+              { id: "top", label: "Top" },
+            ].map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => setFollowPreset(preset.id)}
+                className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${
+                  followPreset === preset.id
+                    ? "bg-[#e10600] text-white font-bold"
+                    : "text-zinc-300 hover:text-white hover:bg-white/10"
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
         )}
-
-        <button
-          type="button"
-          onClick={() => setIs3D((v) => !v)}
-          className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg backdrop-blur-md text-xs font-semibold transition-colors cursor-pointer ${
-            is3D ? "bg-[#e10600] text-white" : "bg-black/70 text-zinc-200 hover:bg-black/85"
-          }`}
-          title="Toggle 3D Perspective"
-        >
-          <Compass size={12} />
-          <span>{is3D ? "3D" : "2D"}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setMapStyle((s) => (s === "dark" ? "satellite" : "dark"))}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg backdrop-blur-md bg-black/70 hover:bg-black/85 text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
-        >
-          <Layers size={12} />
-          <span>{mapStyle === "dark" ? "Satellite" : "Map"}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleRecenter}
-          className="p-1.5 rounded-lg backdrop-blur-md bg-black/70 hover:bg-black/85 text-zinc-200 transition-colors cursor-pointer"
-          title="Fit full circuit"
-          aria-label="Fit full circuit"
-        >
-          <Maximize2 size={14} />
-        </button>
       </div>
 
       {loadingGeo && (

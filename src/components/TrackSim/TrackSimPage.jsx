@@ -25,6 +25,9 @@ import {
   Wind,
   Droplets,
   Volume2,
+  VolumeX,
+  RotateCcw,
+  X,
   MapPin,
   ChevronDown,
   ChevronUp,
@@ -112,6 +115,10 @@ export const TrackSimPage = ({ year = "2026" }) => {
   // Audio player for radio highlights
   const audioRef = useRef(null);
   const [activeAudioUrl, setActiveAudioUrl] = useState(null);
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
+  const [isAudioMuted, setIsAudioMuted] = useState(false);
+  const [audioProgress, setAudioProgress] = useState({ currentTime: 0, duration: 0 });
+  const [dismissedEventId, setDismissedEventId] = useState(null);
 
   const { data: eventsData = [] } = useEvents(year, null);
 
@@ -383,6 +390,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
       const ms = rad.date ? new Date(rad.date).getTime() : 0;
       if (!ms) return;
       const drv = driverMap.get(String(rad.driver_number));
+      const text = rad.transcript || rad.text || rad.message || null;
       items.push({
         id: `rad-${idx}`,
         type: "radio",
@@ -390,6 +398,9 @@ export const TrackSimPage = ({ year = "2026" }) => {
         lap: findLapForMs(ms),
         pct: Math.max(0, Math.min(100, ((ms - raceStartMs) / totalSpan) * 100)),
         title: `${drv?.name_acronym || `#${rad.driver_number}`} Team Radio`,
+        text,
+        driverAcronym: drv?.name_acronym || `#${rad.driver_number}`,
+        driverName: drv?.full_name || null,
         audioUrl: rad.recording_url,
         color: HIGHLIGHT_COLORS.radio.color,
       });
@@ -411,7 +422,8 @@ export const TrackSimPage = ({ year = "2026" }) => {
         ms,
         lap: rc.lap_number || findLapForMs(ms),
         pct: Math.max(0, Math.min(100, ((ms - raceStartMs) / totalSpan) * 100)),
-        title: rc.message || rc.flag || "Race Control",
+        title: rc.flag ? `${rc.flag} Flag` : rc.category || "Race Control",
+        text: rc.message || null,
         color: isIncident ? HIGHLIGHT_COLORS.incident.color : HIGHLIGHT_COLORS.flag.color,
       });
     });
@@ -426,6 +438,21 @@ export const TrackSimPage = ({ year = "2026" }) => {
         : raceHighlights.filter((h) => h.type === highlightFilter),
     [raceHighlights, highlightFilter]
   );
+
+  // Active event in progress at currentReplayMs (or active radio audio)
+  const activeMapEvent = useMemo(() => {
+    if (activeAudioUrl) {
+      const radioMatch = raceHighlights.find((h) => h.audioUrl === activeAudioUrl);
+      if (radioMatch && radioMatch.id !== dismissedEventId) return radioMatch;
+    }
+    if (!currentReplayMs || !raceHighlights.length) return null;
+    const inWindow = raceHighlights.filter(
+      (h) => currentReplayMs >= h.ms - 1000 && currentReplayMs <= h.ms + 11000
+    );
+    if (!inWindow.length) return null;
+    const latest = inWindow[inWindow.length - 1];
+    return latest.id === dismissedEventId ? null : latest;
+  }, [raceHighlights, currentReplayMs, activeAudioUrl, dismissedEventId]);
 
   // 7. Timing Tower reflecting CURRENT STAGE (currentReplayMs + activeLap)
   const timingRows = useMemo(() => {
@@ -562,6 +589,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
 
   const jumpToHighlight = (hl) => {
     setIsPlaying(false);
+    setDismissedEventId(null);
     const targetWin = lapWindows.find((w) => w.lapNumber === hl.lap);
     setActiveLap(hl.lap);
     if (targetWin) {
@@ -576,8 +604,42 @@ export const TrackSimPage = ({ year = "2026" }) => {
     if (hl.audioUrl && audioRef.current) {
       setActiveAudioUrl(hl.audioUrl);
       audioRef.current.src = hl.audioUrl;
+      audioRef.current.muted = isAudioMuted;
       audioRef.current.play().catch(() => {});
     }
+  };
+
+  const handleToggleEventAudio = (url) => {
+    if (!audioRef.current || !url) return;
+    if (activeAudioUrl === url) {
+      if (isAudioPlaying) {
+        audioRef.current.pause();
+      } else {
+        audioRef.current.play().catch(() => {});
+      }
+    } else {
+      setActiveAudioUrl(url);
+      audioRef.current.src = url;
+      audioRef.current.muted = isAudioMuted;
+      audioRef.current.play().catch(() => {});
+    }
+  };
+
+  const handleReplayEventAudio = (url) => {
+    if (!audioRef.current || !url) return;
+    setActiveAudioUrl(url);
+    audioRef.current.src = url;
+    audioRef.current.currentTime = 0;
+    audioRef.current.muted = isAudioMuted;
+    audioRef.current.play().catch(() => {});
+  };
+
+  const handleToggleMute = () => {
+    setIsAudioMuted((m) => {
+      const next = !m;
+      if (audioRef.current) audioRef.current.muted = next;
+      return next;
+    });
   };
 
   const latestWeather = weather[weather.length - 1] || null;
@@ -588,7 +650,29 @@ export const TrackSimPage = ({ year = "2026" }) => {
 
   return (
     <div className="app-shell py-4 sm:py-6 space-y-4 max-w-[1440px] mx-auto">
-      <audio ref={audioRef} onEnded={() => setActiveAudioUrl(null)} className="hidden" />
+      <audio
+        ref={audioRef}
+        onPlay={() => setIsAudioPlaying(true)}
+        onPause={() => setIsAudioPlaying(false)}
+        onLoadedMetadata={(e) =>
+          setAudioProgress({
+            currentTime: e.currentTarget.currentTime || 0,
+            duration: e.currentTarget.duration || 0,
+          })
+        }
+        onTimeUpdate={(e) =>
+          setAudioProgress({
+            currentTime: e.currentTarget.currentTime || 0,
+            duration: e.currentTarget.duration || 0,
+          })
+        }
+        onEnded={() => {
+          setIsAudioPlaying(false);
+          setActiveAudioUrl(null);
+          setAudioProgress({ currentTime: 0, duration: 0 });
+        }}
+        className="hidden"
+      />
 
       {/* ── 1. TOP CONTROL BAR ── */}
       <div className="cockpit-surface p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -693,7 +777,11 @@ export const TrackSimPage = ({ year = "2026" }) => {
       >
         {/* Glassmorphic Timing Tower Overlay on Map */}
         {simMode === "replay" && (
-          <div className="absolute top-3 left-3 z-20 w-[210px] sm:w-[245px] max-h-[calc(100%-24px)] flex flex-col rounded-xl backdrop-blur-md bg-black/70 overflow-hidden shadow-2xl">
+          <div
+            className={`absolute top-3 left-3 z-20 w-[210px] sm:w-[245px] ${
+              activeMapEvent ? "max-h-[calc(100%-135px)]" : "max-h-[calc(100%-24px)]"
+            } flex flex-col rounded-xl backdrop-blur-md bg-black/70 overflow-hidden shadow-2xl transition-all`}
+          >
             <button
               type="button"
               onClick={() => setShowMobileTower((v) => !v)}
@@ -757,6 +845,105 @@ export const TrackSimPage = ({ year = "2026" }) => {
                     Select a completed race
                   </div>
                 )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Translucent Bottom-Left Active Event & Audio Overlay */}
+        {simMode === "replay" && activeMapEvent && (
+          <div
+            className="absolute bottom-3 left-3 z-20 w-[calc(100%-24px)] sm:w-auto sm:min-w-[290px] sm:max-w-[400px] backdrop-blur-md bg-black/55 rounded-r-xl rounded-l-none p-3 shadow-2xl"
+            style={{ borderLeft: `3px solid ${activeMapEvent.color}` }}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider">
+                  <span
+                    className="inline-block w-1.5 h-1.5 rounded-full animate-pulse"
+                    style={{ backgroundColor: activeMapEvent.color }}
+                  />
+                  <span className="font-bold" style={{ color: activeMapEvent.color }}>
+                    {HIGHLIGHT_COLORS[activeMapEvent.type]?.label || activeMapEvent.type}
+                  </span>
+                  <span className="text-zinc-400">· Lap {activeMapEvent.lap}</span>
+                </div>
+
+                <div className="mt-1 text-xs sm:text-sm font-semibold text-white truncate">
+                  {activeMapEvent.title}
+                </div>
+
+                {activeMapEvent.text && (
+                  <p className="mt-1 text-[11px] leading-snug text-zinc-300 line-clamp-2">
+                    {activeMapEvent.text}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setDismissedEventId(activeMapEvent.id)}
+                className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                title="Dismiss event overlay"
+                aria-label="Dismiss event overlay"
+              >
+                <X size={13} />
+              </button>
+            </div>
+
+            {/* Audio Controls when Team Radio has recording */}
+            {activeMapEvent.audioUrl && (
+              <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleToggleEventAudio(activeMapEvent.audioUrl)}
+                  className="p-1.5 rounded-lg bg-[#e10600] hover:bg-[#c50500] text-white transition-colors cursor-pointer shrink-0"
+                  title={activeAudioUrl === activeMapEvent.audioUrl && isAudioPlaying ? "Pause Radio" : "Play Radio"}
+                >
+                  {activeAudioUrl === activeMapEvent.audioUrl && isAudioPlaying ? (
+                    <Pause size={12} />
+                  ) : (
+                    <Play size={12} />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleReplayEventAudio(activeMapEvent.audioUrl)}
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-zinc-200 transition-colors cursor-pointer shrink-0"
+                  title="Replay Radio"
+                >
+                  <RotateCcw size={12} />
+                </button>
+
+                <div className="flex-1 min-w-0">
+                  <div className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
+                    <div
+                      className="h-full bg-[#e10600] transition-all"
+                      style={{
+                        width:
+                          activeAudioUrl === activeMapEvent.audioUrl && audioProgress.duration > 0
+                            ? `${Math.min(100, (audioProgress.currentTime / audioProgress.duration) * 100)}%`
+                            : "0%",
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <span className="font-mono text-[10px] text-zinc-300 tabular-nums shrink-0">
+                  {activeAudioUrl === activeMapEvent.audioUrl && audioProgress.duration > 0
+                    ? `${Math.floor(audioProgress.currentTime)}s / ${Math.ceil(audioProgress.duration)}s`
+                    : "Radio"}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  className="p-1 rounded text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                  title={isAudioMuted ? "Unmute" : "Mute"}
+                >
+                  {isAudioMuted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                </button>
               </div>
             )}
           </div>
