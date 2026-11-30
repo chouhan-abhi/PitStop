@@ -73,7 +73,7 @@ const EventRadioTab = ({ meetingKey, allDrivers = [] }) => {
                 className="flex items-center justify-between p-3 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] hover:border-white/10 transition-colors"
                 style={{
                   borderLeft: `3px solid ${color}`,
-                  borderRadius: "var(--shape-sm)",
+                  borderRadius: "0 var(--shape-sm) var(--shape-sm) 0",
                 }}
               >
                 <div className="flex items-center gap-3">

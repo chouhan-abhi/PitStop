@@ -152,7 +152,7 @@ const WeekendSummary = ({ event, positions = [], style = {} }) => {
         background: "rgba(0, 229, 200, 0.02)",
         border: "1px solid rgba(0, 229, 200, 0.12)",
         borderLeft: "3.5px solid var(--md-primary)",
-        borderRadius: "var(--shape-sm)",
+        borderRadius: "0 var(--shape-sm) var(--shape-sm) 0",
         padding: "0.875rem 1.25rem",
         display: "flex",
         alignItems: "flex-start",

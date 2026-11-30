@@ -55,7 +55,7 @@ const PodiumColumn = ({ driver, place, heightClass }) => {
 
       {/* Stepped Podium Block */}
       <div
-        className={`w-full ${heightClass} rounded-t-xl flex flex-col items-center justify-between py-2.5 px-2 transition-all`}
+        className={`w-full ${heightClass} flex flex-col items-center justify-between py-2.5 px-2 transition-all`}
         style={{
           background: `linear-gradient(180deg, ${teamColor}33 0%, ${teamColor}0D 100%)`,
           borderTop: `3px solid ${teamColor}`,

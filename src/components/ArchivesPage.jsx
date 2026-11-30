@@ -248,7 +248,7 @@ const GrandPrixCard = ({ event, year, navigate }) => {
         background: isLive ? "rgba(239, 68, 68, 0.04)" : "var(--md-surface-container)",
         border: `1px solid ${isLive ? "rgba(239, 68, 68, 0.4)" : hovered ? (isComplete ? teamColor : "var(--md-primary)") : "rgba(255, 255, 255, 0.08)"}`,
         borderTop: `3.5px solid ${isLive ? "#ef4444" : isComplete ? teamColor : "rgba(255, 255, 255, 0.15)"}`,
-        borderRadius: "var(--shape-md)",
+        borderRadius: "0 0 var(--shape-md) var(--shape-md)",
         padding: "1.25rem",
         position: "relative",
         overflow: "hidden",

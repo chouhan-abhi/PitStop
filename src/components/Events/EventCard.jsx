@@ -49,7 +49,8 @@ const EventCard = ({ event, isLatest = false }) => {
   return (
     <Surface
       tier={isLatest ? "container-high" : "container"}
-      className={`relative overflow-hidden p-4 ${isLatest ? "border-l-4 border-l-[var(--md-primary)]" : ""}`}
+      className={`relative overflow-hidden p-4 ${isLatest ? "border-l-4 border-l-[var(--md-primary)] rounded-l-none" : ""}`}
+      style={isLatest ? { borderRadius: "0 var(--shape-md) var(--shape-md) 0" } : undefined}
     >
       <div className="flex flex-col sm:flex-row gap-4">
         <CircuitPreview

@@ -200,7 +200,7 @@ const HomeScheduleSection = ({ eventsData }) => {
                 width: "min(82vw, 290px)",
                 background: isLive ? "rgba(239, 68, 68, 0.04)" : "var(--md-surface-container)",
                 border: isLive ? "1px solid rgba(239, 68, 68, 0.3)" : "1px solid var(--md-outline-variant)",
-                borderRadius: "var(--shape-md)",
+                borderRadius: "0 var(--shape-md) var(--shape-md) 0",
                 borderLeft: `3.5px solid ${leftBorder}`,
                 padding: "0.85rem 1rem",
                 position: "relative",

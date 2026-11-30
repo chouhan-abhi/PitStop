@@ -992,7 +992,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
                 return (
                   <div
                     key={idx}
-                    className="p-4 rounded-xl bg-white/[0.03] space-y-3"
+                    className="p-4 rounded-r-xl rounded-l-none bg-white/[0.03] space-y-3"
                     style={{ borderLeft: `3px solid ${color}` }}
                   >
                     <div className="flex items-center justify-between">

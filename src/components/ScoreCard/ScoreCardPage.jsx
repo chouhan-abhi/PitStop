@@ -423,7 +423,7 @@ const ScoreCardPage = ({ year }) => {
                 ].map((slot) => (
                   <div
                     key={slot.label}
-                    className="p-4 rounded-xl bg-white/[0.03] space-y-3"
+                    className="p-4 rounded-r-xl rounded-l-none bg-white/[0.03] space-y-3"
                     style={{ borderLeft: `3px solid ${getTeamColorBorder(slot.driver?.team_colour)}` }}
                   >
                     <label className="block text-xs text-zinc-500">{slot.label}</label>
@@ -575,7 +575,7 @@ const ScoreCardPage = ({ year }) => {
                         return (
                           <div
                             key={teamName}
-                            className="p-3.5 rounded-xl bg-white/[0.03] space-y-2.5"
+                            className="p-3.5 rounded-r-xl rounded-l-none bg-white/[0.03] space-y-2.5"
                             style={{ borderLeft: `3px solid ${color}` }}
                           >
                             <div className="flex items-center justify-between text-[11px] text-zinc-400">

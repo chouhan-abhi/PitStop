@@ -9,7 +9,7 @@ export const LiveSessionBanner = ({ currentMeetingKey }) => {
   if (isLive && activeSession) {
     return (
       <div
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 px-4 rounded-[var(--shape-md)] bg-[var(--md-surface-container)] border border-[rgba(239,68,68,0.25)] relative"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 px-4 rounded-[var(--shape-md)] rounded-l-none bg-[var(--md-surface-container)] border border-[rgba(239,68,68,0.25)] relative"
         style={{
           borderLeft: "3.5px solid #ef4444",
         }}

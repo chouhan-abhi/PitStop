@@ -25,7 +25,7 @@ const SlotBadge = ({ label, driver, onClear, accentColor }) => {
     <div
       className="flex items-center gap-2 px-3 py-2.5 border flex-1 min-w-0"
       style={{
-        borderRadius: "var(--shape-xs)",
+        borderRadius: "0 var(--shape-xs) var(--shape-xs) 0",
         borderLeft: `3px solid ${teamColor}`,
         borderTop: `1px solid ${teamColor}30`,
         borderRight: `1px solid ${teamColor}20`,
@@ -137,7 +137,7 @@ const DriverSelectorPanel = ({
                   : "bg-[var(--md-surface-container)] border-[var(--md-outline-variant)] hover:border-white/20 hover:bg-white/[0.02]",
               ].join(" ")}
               style={{
-                borderRadius: "var(--shape-xs)",
+                borderRadius: "0 var(--shape-xs) var(--shape-xs) 0",
                 borderLeft: `3px solid ${teamColor}`,
               }}
             >

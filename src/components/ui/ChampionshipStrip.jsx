@@ -76,7 +76,7 @@ const LeaderRow = ({ driver }) => {
         padding: "0.5rem 0.625rem",
         background: "var(--md-surface-container)",
         border: "1px solid var(--md-outline-variant)",
-        borderRadius: "var(--shape-sm)",
+        borderRadius: "0 var(--shape-sm) var(--shape-sm) 0",
         borderLeft: `3px solid ${teamColor}`,
         transition: "background 80ms ease",
       }}

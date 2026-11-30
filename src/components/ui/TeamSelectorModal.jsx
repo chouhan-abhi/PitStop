@@ -55,7 +55,7 @@ export const TeamSelectorModal = ({ isOpen, onClose }) => {
                       setFavoriteTeam(team.id);
                     }
                   }}
-                  className={`group relative flex items-center gap-3.5 p-3 text-left rounded-[var(--shape-xs)] border transition-colors duration-150 cursor-pointer ${
+                  className={`group relative flex items-center gap-3.5 p-3 text-left rounded-[var(--shape-xs)] rounded-l-none border transition-colors duration-150 cursor-pointer ${
                     isSelected
                       ? "bg-white/[0.08] border-white/30"
                       : "bg-[var(--md-surface-container)] border-[var(--md-outline-variant)] hover:border-white/20"

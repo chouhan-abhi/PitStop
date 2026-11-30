@@ -48,7 +48,7 @@ export const MyTeamHeroCard = ({ className = "" }) => {
   return (
     <>
       <div
-        className={`relative overflow-hidden p-4 sm:p-4.5 rounded-[var(--shape-md)] bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] transition-colors ${className}`}
+        className={`relative overflow-hidden p-4 sm:p-4.5 rounded-[var(--shape-md)] rounded-l-none bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] transition-colors ${className}`}
         style={{
           borderLeftWidth: "3.5px",
           borderLeftColor: team.color,

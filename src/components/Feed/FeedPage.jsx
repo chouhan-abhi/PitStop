@@ -40,7 +40,7 @@ export const FeedPage = () => {
           {favoriteTeamObj && (
             <button
               onClick={() => setSelectedTeamFilter(favoriteTeamObj.id)}
-              className={`px-3 py-1.5 rounded-[var(--shape-sm)] font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-[var(--shape-sm)] rounded-l-none font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 ${
                 selectedTeamFilter === favoriteTeamObj.id
                   ? "bg-white text-black shadow-sm"
                   : "bg-[var(--md-surface-container)] text-[var(--md-on-surface-variant)] border border-[var(--md-outline-variant)] hover:text-white"

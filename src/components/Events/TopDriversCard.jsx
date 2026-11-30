@@ -55,7 +55,7 @@ export const TopDriversCard = ({
           {runnerUps.map((driver, idx) => (
             <div
               key={driver.driver_number}
-              className="relative overflow-hidden flex items-center gap-3 p-3 rounded-xl bg-[var(--panel-color)] border border-[var(--border-color)]"
+              className="relative overflow-hidden flex items-center gap-3 p-3 rounded-r-xl rounded-l-none bg-[var(--panel-color)] border border-[var(--border-color)]"
               style={{ borderLeft: `4px solid ${getTeamColorBorder(driver.team_colour)}` }}
             >
               <div
