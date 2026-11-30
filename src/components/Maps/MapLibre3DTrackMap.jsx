@@ -15,35 +15,10 @@ import {
 import { fetchCircuitGeoJson, extractLatLngLine } from "../../common/maps/circuitGeoJson";
 import TireLoader from "../Common/TireLoader";
 
-const RASTER_STYLES = {
-  dark: {
-    version: 8,
-    sources: {
-      "carto-dark": {
-        type: "raster",
-        tiles: [
-          "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png",
-          "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png",
-          "https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png",
-        ],
-        tileSize: 256,
-      },
-    },
-    layers: [{ id: "carto-dark-layer", type: "raster", source: "carto-dark" }],
-  },
-  satellite: {
-    version: 8,
-    sources: {
-      "esri-sat": {
-        type: "raster",
-        tiles: [
-          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        ],
-        tileSize: 256,
-      },
-    },
-    layers: [{ id: "esri-sat-layer", type: "raster", source: "esri-sat" }],
-  },
+// 100% free open-source vector styles powered by OpenFreeMap (OpenStreetMap data)
+const MAP_STYLES = {
+  dark: "https://tiles.openfreemap.org/styles/dark",
+  liberty: "https://tiles.openfreemap.org/styles/liberty",
 };
 
 const computeBearingDeg = (prev, curr) => {
@@ -111,7 +86,7 @@ export const MapLibre3DTrackMap = ({
         source: "circuit-track",
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
-          "line-color": styleMode === "satellite" ? "#e10600" : "#e4e4e7",
+          "line-color": styleMode === "liberty" ? "#e10600" : "#e4e4e7",
           "line-width": 3.5,
           "line-opacity": 0.92,
         },
@@ -126,13 +101,13 @@ export const MapLibre3DTrackMap = ({
     const center = circuit?.center ? [circuit.center[1], circuit.center[0]] : [144.968, -37.8497];
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: RASTER_STYLES.dark,
+      style: MAP_STYLES.dark,
       center,
       zoom: circuit?.zoom || 15,
       pitch: 50,
       bearing: -15,
       antialias: true,
-      attributionControl: false,
+      attributionControl: { compact: true },
     });
 
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
@@ -172,11 +147,13 @@ export const MapLibre3DTrackMap = ({
     map.easeTo({ pitch: is3D ? 50 : 0, duration: 350 });
   }, [is3D]);
 
-  // 3. Switch Dark / Satellite map style and re-attach track layer
+  // 3. Switch Dark / Street (OpenFreeMap) style and re-attach track layer
+  const prevStyleRef = useRef(mapStyle);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-    map.setStyle(RASTER_STYLES[mapStyle] || RASTER_STYLES.dark);
+    if (!map || prevStyleRef.current === mapStyle) return;
+    prevStyleRef.current = mapStyle;
+    map.setStyle(MAP_STYLES[mapStyle] || MAP_STYLES.dark);
     map.once("style.load", () => {
       if (geoPointsRef.current.length) {
         syncTrackLayer(map, geoPointsRef.current, mapStyle);
@@ -461,11 +438,12 @@ export const MapLibre3DTrackMap = ({
 
           <button
             type="button"
-            onClick={() => setMapStyle((s) => (s === "dark" ? "satellite" : "dark"))}
+            onClick={() => setMapStyle((s) => (s === "dark" ? "liberty" : "dark"))}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg backdrop-blur-md bg-black/70 hover:bg-black/85 text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
+            title="Switch OpenFreeMap style"
           >
             <Layers size={12} />
-            <span>{mapStyle === "dark" ? "Satellite" : "Map"}</span>
+            <span>{mapStyle === "dark" ? "Street" : "Dark"}</span>
           </button>
 
           <button
