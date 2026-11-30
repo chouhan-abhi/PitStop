@@ -22,6 +22,7 @@ import {
   Wifi,
   Shield,
   Clock,
+  Calendar,
   ChevronRight,
   Radio,
   Newspaper,
