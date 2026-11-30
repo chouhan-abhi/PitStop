@@ -159,18 +159,17 @@ const Sidebar = ({ seasonYear, setSeasonYear, themeMode, cycleTheme, isRefreshin
         <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.625rem" }}>
           <div
             style={{
-              width: 32,
-              height: 32,
-              background: "linear-gradient(135deg, var(--md-primary), color-mix(in srgb, var(--md-primary) 60%, #0099aa))",
-              borderRadius: "var(--shape-sm)",
+              width: 28,
+              height: 28,
+              background: "var(--md-primary)",
+              borderRadius: "var(--shape-xs)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               flexShrink: 0,
-              boxShadow: "0 0 16px rgba(0, 229, 200, 0.2)",
             }}
           >
-            <Radio size={16} color="#000" />
+            <Radio size={15} color="#000" />
           </div>
           <div>
             <div

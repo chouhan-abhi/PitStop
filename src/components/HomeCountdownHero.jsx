@@ -128,41 +128,15 @@ const normalizeScheduleEvents = (eventsData = []) =>
 /* Countdown digit card */
 const DigitCard = ({ label, value }) => (
   <div
-    className="flex-1 sm:flex-none min-w-[58px] sm:min-w-[74px] p-2 sm:p-3 apple-interactive"
+    className="flex-1 sm:flex-none min-w-[58px] sm:min-w-[74px] p-2.5 sm:p-3"
     style={{
-      background: "rgba(0, 0, 0, 0.65)",
-      border: "1px solid rgba(0, 229, 200, 0.18)",
-      borderRadius: "var(--shape-md)",
+      background: "var(--md-surface-container)",
+      border: "1px solid var(--md-outline-variant)",
+      borderRadius: "var(--shape-xs)",
       textAlign: "center",
-      backdropFilter: "blur(14px)",
-      WebkitBackdropFilter: "blur(14px)",
-      position: "relative",
-      overflow: "hidden",
+      boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.04)",
     }}
   >
-    {/* Corner marks */}
-    <span
-      style={{
-        position: "absolute",
-        top: 3,
-        left: 3,
-        width: 5,
-        height: 5,
-        borderTop: "1px solid rgba(0, 229, 200, 0.5)",
-        borderLeft: "1px solid rgba(0, 229, 200, 0.5)",
-      }}
-    />
-    <span
-      style={{
-        position: "absolute",
-        bottom: 3,
-        right: 3,
-        width: 5,
-        height: 5,
-        borderBottom: "1px solid rgba(0, 229, 200, 0.5)",
-        borderRight: "1px solid rgba(0, 229, 200, 0.5)",
-      }}
-    />
     <div
       style={{
         fontFamily: "var(--font-mono)",
@@ -171,6 +145,7 @@ const DigitCard = ({ label, value }) => (
         color: "#fff",
         lineHeight: 1,
         letterSpacing: "-0.02em",
+        fontVariantNumeric: "tabular-nums",
       }}
     >
       {value}
@@ -179,10 +154,10 @@ const DigitCard = ({ label, value }) => (
       style={{
         fontFamily: "var(--font-mono)",
         fontSize: "0.52rem",
-        fontWeight: 700,
-        letterSpacing: "0.14em",
+        fontWeight: 600,
+        letterSpacing: "0.12em",
         textTransform: "uppercase",
-        color: "var(--md-primary)",
+        color: "var(--md-on-surface-variant)",
         marginTop: "0.25rem",
       }}
     >

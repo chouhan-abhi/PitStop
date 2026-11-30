@@ -193,19 +193,18 @@ const HomeScheduleSection = ({ eventsData }) => {
           return (
             <div
               key={`${event.meeting_key}-${event.meeting_name}`}
-              className="apple-interactive"
+              className="transition-colors hover:border-white/20"
               style={{
                 flexShrink: 0,
                 scrollSnapAlign: "start",
                 width: "min(82vw, 290px)",
-                background: isLive ? "rgba(239, 68, 68, 0.05)" : "var(--md-surface-container-high)",
+                background: isLive ? "rgba(239, 68, 68, 0.04)" : "var(--md-surface-container)",
                 border: isLive ? "1px solid rgba(239, 68, 68, 0.3)" : "1px solid var(--md-outline-variant)",
                 borderRadius: "var(--shape-md)",
-                borderLeft: `4px solid ${leftBorder}`,
+                borderLeft: `3.5px solid ${leftBorder}`,
                 padding: "0.85rem 1rem",
                 position: "relative",
                 overflow: "hidden",
-                boxShadow: isLive ? "0 4px 20px rgba(239, 68, 68, 0.15)" : "none",
               }}
             >
               {/* Header row */}

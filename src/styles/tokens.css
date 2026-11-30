@@ -30,12 +30,12 @@
   --state-focus:   0.12;
   --state-pressed: 0.12;
 
-  /* ─── Shape Scale — Apple-proportioned ───────────────────── */
-  --shape-xs:   4px;    /* sharp data elements, small badges */
-  --shape-sm:   8px;    /* buttons, chips */
-  --shape-md:   12px;   /* cards, panels */
-  --shape-lg:   16px;   /* large panels, sheets */
-  --shape-xl:   24px;   /* hero surfaces, modal sheets */
+  /* ─── Shape Scale — No-Slop Restrained Precision ────────── */
+  --shape-xs:   3px;    /* sharp data elements, small badges */
+  --shape-sm:   5px;    /* buttons, chips */
+  --shape-md:   8px;    /* cards, panels */
+  --shape-lg:   10px;   /* large panels, sheets */
+  --shape-xl:   12px;   /* hero surfaces, modal sheets */
   --shape-full: 9999px;
 
   /* ─── Motion — Apple-paced ───────────────────────────────── */
@@ -90,13 +90,13 @@
   --safe-area-top:    env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
 
-  /* ─── Glass ──────────────────────────────────────────────── */
-  --glass-bg:              rgba(9, 11, 20, 0.75);
-  --glass-bg-strong:       rgba(9, 11, 20, 0.88);
-  --glass-border:          rgba(255, 255, 255, 0.07);
-  --glass-backdrop:        blur(20px) saturate(150%);
-  --glass-backdrop-strong: blur(32px) saturate(180%);
-  --glow-subtle:           0 0 20px rgba(0, 229, 200, 0.08);
+  /* ─── No-Slop Solid Surfaces (Replaced Glassmorphism) ─── */
+  --glass-bg:              var(--md-surface-container);
+  --glass-bg-strong:       var(--md-surface);
+  --glass-border:          rgba(255, 255, 255, 0.08);
+  --glass-backdrop:        none;
+  --glass-backdrop-strong: none;
+  --glow-subtle:           none;
 
   --chart-grid:         color-mix(in srgb, var(--md-on-surface) 7%, transparent);
   --chart-tooltip-bg:   var(--md-surface-container-highest);

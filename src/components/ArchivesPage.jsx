@@ -258,7 +258,7 @@ const GrandPrixCard = ({ event, year, navigate }) => {
         justifyContent: "space-between",
         cursor: "pointer",
         transition: "all 150ms ease",
-        boxShadow: hovered ? `0 4px 20px rgba(0, 0, 0, 0.5), 0 0 12px ${isComplete ? teamColor : "var(--md-primary)"}15` : "none",
+        boxShadow: hovered ? "0 2px 8px rgba(0, 0, 0, 0.4)" : "none",
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -608,20 +608,20 @@ const ArchivesPage = ({ year }) => {
       }}>
         {/* Left column details */}
         <div style={{ flex: "1 1 300px" }}>
-          {/* Slanted Active Roster Tag */}
+          {/* Season Tag */}
           <div style={{
             display: "inline-flex",
             alignItems: "center",
-            background: "rgba(0, 229, 200, 0.08)",
-            borderLeft: "3px solid var(--md-primary)",
-            padding: "0.25rem 1rem 0.25rem 0.5rem",
+            background: "rgba(255, 255, 255, 0.05)",
+            border: "1px solid var(--md-outline-variant)",
+            borderRadius: "var(--shape-xs)",
+            padding: "0.2rem 0.6rem",
             fontFamily: "var(--font-mono)",
             fontSize: "0.6rem",
-            fontWeight: 700,
+            fontWeight: 600,
             color: "var(--md-primary)",
             letterSpacing: "0.1em",
             textTransform: "uppercase",
-            clipPath: "polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%)",
             marginBottom: "0.6rem",
           }}>
             SEASON TIMELINE {year}

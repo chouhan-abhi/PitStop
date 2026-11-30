@@ -313,11 +313,12 @@ button, input, select, textarea {
   font-family: var(--font-mono);
 }
 
-/* ─── Table Styling ──────────────────────────────────────── */
+/* ─── Table Styling (High-Density Pit Wall Telemetry) ────── */
 .data-grid {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .data-grid thead th {
@@ -325,28 +326,32 @@ button, input, select, textarea {
   text-align: left;
   font-family: var(--font-mono);
   font-size: 0.625rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--md-on-surface-variant);
   background: var(--md-surface-container-high);
   border-bottom: 1px solid var(--md-outline-variant);
   white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
 
 .data-grid tbody tr {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-  transition: background-color var(--motion-fast) ease;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  transition: background-color 100ms ease;
 }
 
 .data-grid tbody tr:hover {
-  background-color: rgba(255, 255, 255, 0.025);
+  background-color: rgba(255, 255, 255, 0.035);
 }
 
 .data-grid tbody td {
-  padding: 0.6rem 0.75rem;
+  padding: 0.55rem 0.75rem;
   color: var(--md-on-surface);
   vertical-align: middle;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ─── Sector Colors ──────────────────────────────────────── */
@@ -545,10 +550,8 @@ button, input, select, textarea {
     position: sticky;
     top: 0;
     z-index: 45;
-    background: var(--glass-bg-strong);
-    backdrop-filter: var(--glass-backdrop-strong);
-    -webkit-backdrop-filter: var(--glass-backdrop-strong);
-    border-bottom: 1px solid var(--glass-border);
+    background: var(--md-surface);
+    border-bottom: 1px solid var(--md-outline-variant);
     padding: 0.85rem 1rem;
     display: flex;
     align-items: center;
@@ -556,23 +559,20 @@ button, input, select, textarea {
     height: 48px;
   }
 
-  /* iOS Bottom Tab Bar */
+  /* Mobile Bottom Tab Bar (Solid, High-Contrast) */
   .ios-tab-bar {
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
     z-index: 50;
-    background: var(--glass-bg-strong);
-    backdrop-filter: var(--glass-backdrop-strong);
-    -webkit-backdrop-filter: var(--glass-backdrop-strong);
-    border-top: 1px solid var(--glass-border);
+    background: var(--md-surface);
+    border-top: 1px solid var(--md-outline-variant);
     padding-bottom: var(--safe-area-bottom);
     height: calc(62px + var(--safe-area-bottom));
     display: flex;
     justify-content: space-around;
     align-items: center;
-    box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
   }
 
   .ios-tab-item {

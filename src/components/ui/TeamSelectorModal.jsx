@@ -9,11 +9,11 @@ export const TeamSelectorModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 animate-in fade-in duration-150">
       <div
-        className="w-full max-w-xl max-h-[85vh] flex flex-col rounded-[var(--shape-xl)] bg-[var(--md-surface-container-high)] border border-[var(--md-outline-variant)] shadow-2xl overflow-hidden"
+        className="w-full max-w-xl max-h-[85vh] flex flex-col rounded-[var(--shape-lg)] bg-[var(--md-surface-container-high)] border border-[var(--md-outline-variant)] shadow-xl overflow-hidden"
         style={{
-          boxShadow: "0 24px 64px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.08)",
+          boxShadow: "0 16px 40px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.06)",
         }}
       >
         {/* Header */}
@@ -55,13 +55,13 @@ export const TeamSelectorModal = ({ isOpen, onClose }) => {
                       setFavoriteTeam(team.id);
                     }
                   }}
-                  className={`group relative flex items-center gap-3.5 p-3.5 text-left rounded-[var(--shape-md)] border transition-all duration-200 cursor-pointer ${
+                  className={`group relative flex items-center gap-3.5 p-3 text-left rounded-[var(--shape-xs)] border transition-colors duration-150 cursor-pointer ${
                     isSelected
-                      ? "bg-white/[0.08] border-white/30 shadow-lg scale-[1.01]"
-                      : "bg-[var(--md-surface-container)] border-[var(--md-outline-variant)] hover:bg-white/[0.04] hover:border-white/15"
+                      ? "bg-white/[0.08] border-white/30"
+                      : "bg-[var(--md-surface-container)] border-[var(--md-outline-variant)] hover:border-white/20"
                   }`}
                   style={{
-                    borderLeftWidth: "4px",
+                    borderLeftWidth: "3.5px",
                     borderLeftColor: team.color,
                   }}
                 >

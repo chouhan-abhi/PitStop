@@ -18,7 +18,14 @@ import { teamNameToColor } from "../../common/drivers/driverRegistry";
 
 /* ── ToggleBar ───────────────────────────────────────────── */
 const ToggleBar = ({ activeTab, setActiveTab }) => (
-  <div style={{ display: "flex", gap: "0.25rem" }}>
+  <div style={{
+    display: "inline-flex",
+    gap: "2px",
+    background: "var(--md-surface-dim)",
+    border: "1px solid var(--md-outline-variant)",
+    borderRadius: "var(--shape-xs)",
+    padding: "2px",
+  }}>
     {[
       { key: "drivers", label: "DRIVER STANDINGS" },
       { key: "constructors", label: "CONSTRUCTOR STANDINGS" },
@@ -30,20 +37,20 @@ const ToggleBar = ({ activeTab, setActiveTab }) => (
           type="button"
           onClick={() => setActiveTab(tab.key)}
           style={{
-            padding: "0.4rem 0.8rem",
+            padding: "0.35rem 0.75rem",
             fontFamily: "var(--font-mono)",
             fontSize: "0.6rem",
             fontWeight: active ? 700 : 500,
-            letterSpacing: "0.12em",
+            letterSpacing: "0.1em",
             textTransform: "uppercase",
-            borderRadius: "var(--shape-xs)",
+            borderRadius: "calc(var(--shape-xs) - 1px)",
             border: active
-              ? "1px solid var(--md-primary)"
-              : "1px solid rgba(255, 255, 255, 0.08)",
+              ? "1px solid rgba(255, 255, 255, 0.12)"
+              : "1px solid transparent",
             background: active
-              ? "rgba(0, 229, 200, 0.08)"
-              : "var(--md-surface-container-high)",
-            color: active ? "var(--md-primary)" : "rgba(255, 255, 255, 0.8)",
+              ? "var(--md-surface-container-high)"
+              : "transparent",
+            color: active ? "#ffffff" : "var(--md-on-surface-variant)",
             cursor: "pointer",
             transition: "all 100ms ease",
             outline: "none",

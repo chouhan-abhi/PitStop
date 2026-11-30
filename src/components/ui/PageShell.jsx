@@ -25,11 +25,10 @@ const PageShell = ({ title, subtitle, meta, actions, children, className = "" })
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <div
                     style={{
-                      width: 3,
-                      height: "1.25rem",
+                      width: 2.5,
+                      height: "1.1rem",
                       background: "var(--md-primary)",
-                      borderRadius: "2px",
-                      boxShadow: "0 0 6px var(--md-primary)",
+                      borderRadius: "1px",
                       flexShrink: 0,
                     }}
                   />

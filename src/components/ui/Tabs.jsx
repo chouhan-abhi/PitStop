@@ -43,9 +43,9 @@ const Tabs = ({ tabs, activeKey, onChange, className = "" }) => {
         display: "flex",
         overflowX: "auto",
         scrollbarWidth: "none",
-        background: "var(--md-surface-container)",
-        borderRadius: "var(--shape-md)",
-        padding: "4px",
+        background: "var(--md-surface-dim)",
+        borderRadius: "var(--shape-xs)",
+        padding: "3px",
         border: "1px solid var(--md-outline-variant)",
       }}
       role="tablist"
@@ -67,10 +67,10 @@ const Tabs = ({ tabs, activeKey, onChange, className = "" }) => {
             position: "absolute",
             top: 0,
             bottom: 0,
-            background: "rgba(255, 255, 255, 0.08)",
-            boxShadow: "0 1px 2px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06)",
-            borderRadius: "calc(var(--shape-md) - 2px)",
-            transition: "left 240ms cubic-bezier(0.25, 1, 0.5, 1), width 240ms cubic-bezier(0.25, 1, 0.5, 1)",
+            background: "var(--md-surface-container-high)",
+            border: "1px solid rgba(255, 255, 255, 0.12)",
+            borderRadius: "calc(var(--shape-xs) - 1px)",
+            transition: "left 150ms ease, width 150ms ease",
             left: indicator.left,
             width: indicator.width,
             pointerEvents: "none",
@@ -93,21 +93,21 @@ const Tabs = ({ tabs, activeKey, onChange, className = "" }) => {
               onClick={() => onChange(tab.key)}
               style={{
                 flex: "1 0 auto",
-                padding: "0.55rem 1.1rem",
+                padding: "0.45rem 0.9rem",
                 background: "transparent",
                 border: "none",
                 cursor: "pointer",
-                color: isActive ? "var(--md-primary)" : "var(--md-on-surface-variant)",
+                color: isActive ? "#ffffff" : "var(--md-on-surface-variant)",
                 fontFamily: "var(--font-mono)",
-                fontSize: "0.68rem",
+                fontSize: "0.65rem",
                 fontWeight: isActive ? 700 : 500,
                 letterSpacing: "0.08em",
                 textTransform: "uppercase",
-                transition: "color 150ms ease, transform 100ms ease",
+                transition: "color 120ms ease",
                 zIndex: 1,
-                borderRadius: "calc(var(--shape-md) - 2px)",
+                borderRadius: "calc(var(--shape-xs) - 1px)",
               }}
-              className="hover:text-white active:scale-95"
+              className="hover:text-white"
             >
               {tab.label}
             </button>

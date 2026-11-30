@@ -4,20 +4,20 @@ const TIER_STYLES = {
   container: {
     background: "var(--md-surface-container)",
     border: "1px solid var(--md-outline-variant)",
-    boxShadow: "var(--shadow-sm)",
+    boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.03)",
     borderRadius: "var(--shape-md)",
   },
   "container-high": {
     background: "var(--md-surface-container-high)",
     border: "1px solid var(--md-outline-variant)",
-    boxShadow: "var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.05)",
+    boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.04)",
     borderRadius: "var(--shape-md)",
   },
   "container-highest": {
     background: "var(--md-surface-container-highest)",
     border: "1px solid var(--md-outline)",
-    boxShadow: "var(--shadow-raised), inset 0 1px 0 rgba(255, 255, 255, 0.08)",
-    borderRadius: "var(--shape-lg)",
+    boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.06)",
+    borderRadius: "var(--shape-md)",
   },
   dim: {
     background: "var(--md-surface-dim)",
@@ -25,17 +25,14 @@ const TIER_STYLES = {
     borderRadius: "var(--shape-md)",
   },
   glass: {
-    background: "var(--glass-bg)",
-    backdropFilter: "var(--glass-backdrop)",
-    WebkitBackdropFilter: "var(--glass-backdrop)",
-    border: "1px solid var(--glass-border)",
-    boxShadow: "var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.06)",
-    borderRadius: "var(--shape-lg)",
+    background: "var(--md-surface-container)",
+    border: "1px solid var(--md-outline-variant)",
+    boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.04)",
+    borderRadius: "var(--shape-md)",
   },
   pitwall: {
     background: "var(--md-surface-container)",
     border: "1px solid var(--md-outline-variant)",
-    boxShadow: "var(--shadow-sm)",
     position: "relative",
     overflow: "hidden",
     borderRadius: "var(--shape-md)",
@@ -55,7 +52,7 @@ const Surface = React.forwardRef(({
   const interactiveStyle = interactive
     ? {
         cursor: "pointer",
-        transition: "transform var(--motion-standard) var(--ease-spring), border-color var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-standard) var(--ease-standard)",
+        transition: "border-color 120ms ease, background-color 120ms ease",
       }
     : {};
 
@@ -63,7 +60,7 @@ const Surface = React.forwardRef(({
     as,
     {
       ref,
-      className: `${className} ${interactive ? "hover:scale-[1.006] hover:shadow-md hover:border-white/10 active:scale-[0.99] active:shadow-sm" : ""}`.trim(),
+      className: `${className} ${interactive ? "hover:border-white/20 active:bg-[var(--md-surface-container-high)]" : ""}`.trim(),
       style: {
         color: "var(--md-on-surface)",
         ...tierStyle,
