@@ -1,6 +1,7 @@
 // src/components/Maps/MapLibre3DTrackMap.jsx
 import React, { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import {
   Layers,
   Maximize2,
@@ -11,6 +12,10 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+
+if (typeof maplibregl.setWorkerUrl === "function") {
+  maplibregl.setWorkerUrl(workerUrl);
+}
 
 import { fetchCircuitGeoJson, extractLatLngLine } from "../../common/maps/circuitGeoJson";
 import TireLoader from "../Common/TireLoader";
@@ -107,10 +112,14 @@ export const MapLibre3DTrackMap = ({
       pitch: 50,
       bearing: -15,
       antialias: true,
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
 
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+    map.on("error", (e) => {
+      if (e?.error) console.warn("[MapLibre]", e.error.message || e.error);
+    });
     map.on("load", () => {
       if (geoPointsRef.current.length) {
         syncTrackLayer(map, geoPointsRef.current, "dark");
