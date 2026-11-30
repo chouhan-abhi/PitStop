@@ -573,22 +573,28 @@ export const GrandPrixHub = ({ eventsData = [], year = "2026" }) => {
 
                   <div className="mt-4 pt-3 border-t border-white/[0.05] flex items-center justify-between text-xs">
                     <span className="text-zinc-400">
-                      {raceDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                      {raceDate.toLocaleDateString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                        ...(activeTimeZone ? { timeZone: activeTimeZone } : {}),
+                      })}
                     </span>
-                    {event.meeting_key ? (
-                      <div className="flex items-center gap-3">
-                        <Link
-                          to={`/event/${event.meeting_key}`}
-                          onClick={(e) => e.stopPropagation()}
-                          className="flex items-center gap-1 text-zinc-200 hover:text-white font-medium"
-                        >
-                          <span>Results</span>
-                          <ExternalLink size={11} className="text-zinc-400" />
-                        </Link>
-                      </div>
+                    {(isPast || status.isLive) && event.meeting_key ? (
+                      <Link
+                        to={`/event/${event.meeting_key}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex items-center gap-1 text-zinc-200 hover:text-white font-medium"
+                      >
+                        <span>{status.isLive ? "Live" : "Results"}</span>
+                        <ExternalLink size={11} className="text-zinc-400" />
+                      </Link>
                     ) : (
                       <span className="text-zinc-500 text-[11px]">
-                        {raceDate.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+                        {raceDate.toLocaleTimeString(undefined, {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          ...(activeTimeZone ? { timeZone: activeTimeZone } : {}),
+                        })}
                       </span>
                     )}
                   </div>
