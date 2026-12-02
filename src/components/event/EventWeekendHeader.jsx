@@ -3,7 +3,7 @@ import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { MapPin, Thermometer, Wind, Droplets, Compass, Calendar } from "lucide-react";
 
-import LeafletTrackMap from "../Maps/LeafletTrackMap";
+import MapLibre3DTrackMap from "../Maps/MapLibre3DTrackMap";
 import { matchCircuitByEvent } from "../../common/maps/circuitGeoJson";
 import { useWeather } from "./useWeather";
 
@@ -110,8 +110,9 @@ const EventWeekendHeader = ({ event }) => {
           </div>
         </div>
 
-        <LeafletTrackMap
+        <MapLibre3DTrackMap
           circuit={circuit}
+          variant="preview"
           heightClass="h-[220px] sm:h-[260px]"
           interactive={true}
           showStyleToggle={true}

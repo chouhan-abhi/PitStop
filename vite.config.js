@@ -21,6 +21,7 @@ export default defineConfig({
             '@tanstack/query-sync-storage-persister',
           ],
           'vendor-icons': ['lucide-react'],
+          'vendor-map': ['maplibre-gl'],
         },
       },
     },

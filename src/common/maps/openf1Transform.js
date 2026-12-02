@@ -43,8 +43,44 @@ const subsample = (arr, maxCount = 80) => {
 };
 
 /**
+ * Project a 2D point (px, py) onto the closest point on a polyline.
+ * Returns { x, y, dist2 }.
+ */
+const projectOntoPolyline = (px, py, polyline) => {
+  let bestX = px;
+  let bestY = py;
+  let bestD2 = Infinity;
+
+  for (let i = 0; i < polyline.length - 1; i++) {
+    const ax = polyline[i][0];
+    const ay = polyline[i][1];
+    const bx = polyline[i + 1][0];
+    const by = polyline[i + 1][1];
+    const abx = bx - ax;
+    const aby = by - ay;
+    const len2 = abx * abx + aby * aby;
+    let t = len2 > 1e-12 ? ((px - ax) * abx + (py - ay) * aby) / len2 : 0;
+    if (t < 0) t = 0;
+    else if (t > 1) t = 1;
+    const cx = ax + t * abx;
+    const cy = ay + t * aby;
+    const dx = px - cx;
+    const dy = py - cy;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < bestD2) {
+      bestD2 = d2;
+      bestX = cx;
+      bestY = cy;
+    }
+  }
+
+  return { x: bestX, y: bestY, dist2: bestD2 };
+};
+
+/**
  * Builds a mapper function (x, y) => [lat, lng] by aligning OpenF1 (x, y) points
- * to the circuit's GeoJSON [lat, lng] points via PCA orientation + minimum nearest-neighbor error.
+ * to the circuit's GeoJSON [lat, lng] points via PCA orientation, ICP refinement,
+ * and polyline snapping so car markers ride cleanly on the circuit route.
  */
 export const buildOpenF1ToLatLngMapper = (openf1Points = [], geoLatLngs = []) => {
   const validF1 = openf1Points
@@ -64,10 +100,10 @@ export const buildOpenF1ToLatLngMapper = (openf1Points = [], geoLatLngs = []) =>
 
   const f1Stats = principalAngleAndSpread(validF1);
   const geoStats = principalAngleAndSpread(geoIso);
-  const scale = geoStats.spread / f1Stats.spread;
+  let scale = geoStats.spread / f1Stats.spread;
 
   const f1Sample = subsample(validF1, 60);
-  const geoSample = subsample(geoIso, 120);
+  const geoSample = subsample(geoIso, 140);
 
   // Test PCA angle + 180 flip, with and without Y-mirror (OpenF1 sometimes has inverted Y)
   const baseDelta = geoStats.angle - f1Stats.angle;
@@ -108,15 +144,72 @@ export const buildOpenF1ToLatLngMapper = (openf1Points = [], geoLatLngs = []) =>
     }
   }
 
-  const cosR = Math.cos(best.rot);
-  const sinR = Math.sin(best.rot);
+  // Fine-tune rotation & translation (2-pass ICP against GeoJSON segments)
+  let rot = best.rot;
+  let offsetX = 0;
+  let offsetY = 0;
+  const rotStep = 0.035; // ~2 degrees
+
+  for (let pass = 0; pass < 2; pass++) {
+    const step = pass === 0 ? rotStep : rotStep * 0.35;
+    let bestLocalRot = rot;
+    let bestLocalErr = Infinity;
+
+    for (let d = -3; d <= 3; d++) {
+      const testRot = rot + d * step;
+      const c = Math.cos(testRot);
+      const s = Math.sin(testRot);
+      let err = 0;
+      for (let i = 0; i < f1Sample.length; i++) {
+        const dx = (f1Sample[i][0] - f1Stats.cx) * scale;
+        const dy = (f1Sample[i][1] - f1Stats.cy) * scale * best.mirrorY;
+        const tx = geoStats.cx + dx * c - dy * s + offsetX;
+        const ty = geoStats.cy + dx * s + dy * c + offsetY;
+        err += projectOntoPolyline(tx, ty, geoSample).dist2;
+      }
+      if (err < bestLocalErr) {
+        bestLocalErr = err;
+        bestLocalRot = testRot;
+      }
+    }
+    rot = bestLocalRot;
+
+    // Mean residual translation shift
+    const c = Math.cos(rot);
+    const s = Math.sin(rot);
+    let shiftX = 0;
+    let shiftY = 0;
+    for (let i = 0; i < f1Sample.length; i++) {
+      const dx = (f1Sample[i][0] - f1Stats.cx) * scale;
+      const dy = (f1Sample[i][1] - f1Stats.cy) * scale * best.mirrorY;
+      const tx = geoStats.cx + dx * c - dy * s + offsetX;
+      const ty = geoStats.cy + dx * s + dy * c + offsetY;
+      const proj = projectOntoPolyline(tx, ty, geoSample);
+      shiftX += proj.x - tx;
+      shiftY += proj.y - ty;
+    }
+    offsetX += shiftX / f1Sample.length;
+    offsetY += shiftY / f1Sample.length;
+  }
+
+  const cosR = Math.cos(rot);
+  const sinR = Math.sin(rot);
+  const snapMaxDist2 = Math.pow(geoStats.spread * 0.08, 2);
 
   return (x, y) => {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
     const dx = (x - f1Stats.cx) * scale;
     const dy = (y - f1Stats.cy) * scale * best.mirrorY;
-    const tx = geoStats.cx + dx * cosR - dy * sinR;
-    const ty = geoStats.cy + dx * sinR + dy * cosR;
+    let tx = geoStats.cx + dx * cosR - dy * sinR + offsetX;
+    let ty = geoStats.cy + dx * sinR + dy * cosR + offsetY;
+
+    // Snap onto the GeoJSON route polyline when within track tolerance
+    const proj = projectOntoPolyline(tx, ty, geoIso);
+    if (proj.dist2 <= snapMaxDist2) {
+      tx = proj.x;
+      ty = proj.y;
+    }
+
     const lat = lat0 + ty;
     const lng = lng0 + tx / cosLat;
     return [lat, lng];

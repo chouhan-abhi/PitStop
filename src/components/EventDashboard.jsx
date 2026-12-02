@@ -10,7 +10,7 @@ import {
   Clock,
 } from "lucide-react";
 
-import LeafletTrackMap from "./Maps/LeafletTrackMap";
+import MapLibre3DTrackMap from "./Maps/MapLibre3DTrackMap";
 import LastRaceSummary from "./LastRaceSummary";
 import LiveSessionBanner from "./ui/LiveSessionBanner";
 import { matchCircuitByEvent } from "../common/maps/circuitGeoJson";
@@ -205,8 +205,9 @@ export const EventDashboard = ({ eventsData = [], year }) => {
             </div>
           </div>
 
-          <LeafletTrackMap
+          <MapLibre3DTrackMap
             circuit={matchedCircuit}
+            variant="preview"
             heightClass="h-[240px] sm:h-[280px]"
             interactive={true}
             showStyleToggle={true}

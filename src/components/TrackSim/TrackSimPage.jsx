@@ -31,6 +31,9 @@ import {
   MapPin,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
+  Video,
   Activity,
 } from "lucide-react";
 
@@ -120,6 +123,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
   const [audioProgress, setAudioProgress] = useState({ currentTime: 0, duration: 0 });
   const [dismissedEventId, setDismissedEventId] = useState(null);
   const [hoveredHighlight, setHoveredHighlight] = useState(null);
+  const [telemetryChannel, setTelemetryChannel] = useState("speed"); // 'speed' | 'throttle' | 'brake' | 'rpm'
 
   const { data: eventsData = [] } = useEvents(year, null);
 
@@ -555,7 +559,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
     return carDataB[Math.min(carDataB.length - 1, Math.floor((playheadPct / 100) * (carDataB.length - 1)))];
   }, [carDataB, playheadPct]);
 
-  // Speed Telemetry Comparison Chart
+  // Telemetry Comparison Chart (Speed / Throttle / Brake / RPM)
   const telemetryChartData = useMemo(() => {
     const stepA = Math.max(1, Math.floor(carDataA.length / 50));
     const stepB = Math.max(1, Math.floor(carDataB.length / 50));
@@ -563,13 +567,14 @@ export const TrackSimPage = ({ year = "2026" }) => {
     const sampledB = carDataB.filter((_, i) => i % stepB === 0).slice(0, 50);
     const len = Math.max(sampledA.length, sampledB.length);
     const labels = Array.from({ length: len }, (_, i) => `${Math.round((i / Math.max(1, len - 1)) * 100)}%`);
+    const field = telemetryChannel === "rpm" ? "rpm" : telemetryChannel;
 
     return {
       labels,
       datasets: [
         {
           label: driverAObj?.name_acronym || "Driver A",
-          data: sampledA.map((p) => p.speed ?? null),
+          data: sampledA.map((p) => p[field] ?? null),
           borderColor: driverAObj?.team_colour ? `#${driverAObj.team_colour}` : "#e10600",
           borderWidth: 2,
           pointRadius: 0,
@@ -577,7 +582,7 @@ export const TrackSimPage = ({ year = "2026" }) => {
         },
         {
           label: driverBObj?.name_acronym || "Driver B",
-          data: sampledB.map((p) => p.speed ?? null),
+          data: sampledB.map((p) => p[field] ?? null),
           borderColor: driverBObj?.team_colour ? `#${driverBObj.team_colour}` : "#a1a1aa",
           borderWidth: 2,
           borderDash: [4, 3],
@@ -586,7 +591,42 @@ export const TrackSimPage = ({ year = "2026" }) => {
         },
       ],
     };
-  }, [carDataA, carDataB, driverAObj, driverBObj]);
+  }, [carDataA, carDataB, driverAObj, driverBObj, telemetryChannel]);
+
+  // Keyboard shortcuts for Race Sim (Space: Play/Pause, Left/Right: Step Lap)
+  useEffect(() => {
+    if (simMode !== "replay") return;
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        setIsPlaying((p) => !p);
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        setActiveLap((l) => Math.max(1, l - 1));
+        setPlayheadPct(0);
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        setActiveLap((l) => Math.min(totalLaps, l + 1));
+        setPlayheadPct(0);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [simMode, totalLaps]);
+
+  const stepHighlight = (dir) => {
+    if (!filteredHighlights.length) return;
+    const idx = activeMapEvent
+      ? filteredHighlights.findIndex((h) => h.id === activeMapEvent.id)
+      : -1;
+    const nextIdx =
+      idx === -1
+        ? 0
+        : (idx + dir + filteredHighlights.length) % filteredHighlights.length;
+    jumpToHighlight(filteredHighlights[nextIdx]);
+  };
 
   const jumpToHighlight = (hl) => {
     setIsPlaying(false);
@@ -833,6 +873,26 @@ export const TrackSimPage = ({ year = "2026" }) => {
                             {row.tireAge != null ? row.tireAge : ""}
                           </span>
                         )}
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedDriverNum(row.driverNumber);
+                            setCompareDriverA(String(row.driverNumber));
+                            setFollowDriver((prev) =>
+                              isSel ? !prev : true
+                            );
+                          }}
+                          title={`Follow ${row.acronym}`}
+                          className={`p-1 rounded transition-colors ${
+                            isSel && followDriver
+                              ? "text-[#e10600] bg-white/10"
+                              : "text-zinc-500 hover:text-white hover:bg-white/10"
+                          }`}
+                        >
+                          <Video size={11} />
+                        </span>
                       </div>
                     </button>
                   );
@@ -877,15 +937,35 @@ export const TrackSimPage = ({ year = "2026" }) => {
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setDismissedEventId(activeMapEvent.id)}
-                className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-                title="Dismiss event overlay"
-                aria-label="Dismiss event overlay"
-              >
-                <X size={13} />
-              </button>
+              <div className="flex items-center gap-0.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => stepHighlight(-1)}
+                  className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  title="Previous highlight"
+                  aria-label="Previous highlight"
+                >
+                  <ChevronLeft size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepHighlight(1)}
+                  className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  title="Next highlight"
+                  aria-label="Next highlight"
+                >
+                  <ChevronRight size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDismissedEventId(activeMapEvent.id)}
+                  className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  title="Dismiss event overlay"
+                  aria-label="Dismiss event overlay"
+                >
+                  <X size={13} />
+                </button>
+              </div>
             </div>
 
             {/* Audio Controls when Team Radio has recording */}
@@ -1072,7 +1152,39 @@ export const TrackSimPage = ({ year = "2026" }) => {
             </div>
 
             {/* Video-Track Style Rectangular Race Timeline */}
-            <div className="border border-white/[0.08] bg-[#070709] rounded-none overflow-hidden select-none">
+            <div className="relative border border-white/[0.08] bg-[#070709] rounded-none select-none">
+              {/* Floating Hover Detail Card on Scrubber */}
+              {hoveredHighlight && (
+                <div
+                  className="absolute bottom-full mb-2 z-30 w-64 sm:w-72 pointer-events-none backdrop-blur-md bg-black/85 rounded-r-xl rounded-l-none p-2.5 shadow-2xl border border-white/10"
+                  style={{
+                    left: `${Math.max(12, Math.min(88, hoveredHighlight.pct))}%`,
+                    transform: "translateX(-50%)",
+                    borderLeft: `3px solid ${hoveredHighlight.color}`,
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider">
+                    <span className="font-bold" style={{ color: hoveredHighlight.color }}>
+                      {HIGHLIGHT_COLORS[hoveredHighlight.type]?.label || hoveredHighlight.type}
+                    </span>
+                    <span className="text-zinc-400">Lap {hoveredHighlight.lap}</span>
+                  </div>
+                  <div className="mt-1 text-xs font-semibold text-white">
+                    {hoveredHighlight.title}
+                  </div>
+                  {hoveredHighlight.text && (
+                    <p className="mt-1 text-[11px] leading-snug text-zinc-300 line-clamp-2">
+                      {hoveredHighlight.text}
+                    </p>
+                  )}
+                  {hoveredHighlight.audioUrl && (
+                    <div className="mt-1.5 flex items-center gap-1 text-[10px] font-mono text-[#e10600]">
+                      <Volume2 size={10} />
+                      <span>Click to play team radio</span>
+                    </div>
+                  )}
+                </div>
+              )}
               {/* Top Lap Ruler */}
               <div
                 className="relative h-5 bg-white/[0.03] border-b border-white/[0.06] flex items-center cursor-pointer"
@@ -1257,13 +1369,22 @@ export const TrackSimPage = ({ year = "2026" }) => {
                     className="p-4 rounded-r-xl rounded-l-none bg-white/[0.03] space-y-3"
                     style={{ borderLeft: `3px solid ${color}` }}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-white">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-white truncate">
                         {item.drv?.full_name || item.drv?.name_acronym || "Driver"}
                       </span>
-                      <span className="font-mono text-xs text-zinc-400">
-                        G{item.sample?.n_gear ?? "—"} · {item.sample?.speed ?? "—"} km/h
-                      </span>
+                      <div className="flex items-center gap-2 font-mono text-xs text-zinc-400 shrink-0">
+                        {(item.sample?.drs ?? 0) >= 10 && (
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                            DRS
+                          </span>
+                        )}
+                        <span>G{item.sample?.n_gear ?? "—"}</span>
+                        <span>{item.sample?.speed ?? "—"} km/h</span>
+                        <span className="hidden sm:inline text-zinc-500">
+                          {item.sample?.rpm ? `${item.sample.rpm} rpm` : ""}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="space-y-2 text-xs">
@@ -1298,27 +1419,64 @@ export const TrackSimPage = ({ year = "2026" }) => {
               })}
             </div>
 
-            {/* Speed Trace Comparison Chart */}
-            <div className="p-4 rounded-xl bg-white/[0.03] h-[250px]">
-              <Line
-                data={telemetryChartData}
-                options={{
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  animation: false,
-                  plugins: {
-                    legend: { labels: { color: "#a1a1aa", font: { size: 11 } } },
-                  },
-                  scales: {
-                    x: { ticks: { color: "#71717a", maxTicksLimit: 8 }, grid: { display: false } },
-                    y: {
-                      ticks: { color: "#71717a" },
-                      grid: { color: "rgba(255,255,255,0.05)" },
-                      title: { display: true, text: "km/h", color: "#71717a" },
+            {/* Telemetry Trace Comparison Chart with Channel Toggle */}
+            <div className="p-4 rounded-xl bg-white/[0.03] flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-mono uppercase tracking-wider text-zinc-400">
+                  Lap Trace Channel
+                </span>
+                <div className="flex items-center gap-1 bg-black/40 p-0.5 rounded-lg">
+                  {[
+                    { id: "speed", label: "Speed" },
+                    { id: "throttle", label: "Throttle" },
+                    { id: "brake", label: "Brake" },
+                    { id: "rpm", label: "RPM" },
+                  ].map((ch) => (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => setTelemetryChannel(ch.id)}
+                      className={`px-2.5 py-1 rounded text-[11px] font-mono transition-colors cursor-pointer ${
+                        telemetryChannel === ch.id
+                          ? "bg-[#e10600] text-white font-bold"
+                          : "text-zinc-400 hover:text-white"
+                      }`}
+                    >
+                      {ch.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="h-[220px]">
+                <Line
+                  data={telemetryChartData}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    plugins: {
+                      legend: { labels: { color: "#a1a1aa", font: { size: 11 } } },
                     },
-                  },
-                }}
-              />
+                    scales: {
+                      x: { ticks: { color: "#71717a", maxTicksLimit: 8 }, grid: { display: false } },
+                      y: {
+                        ticks: { color: "#71717a" },
+                        grid: { color: "rgba(255,255,255,0.05)" },
+                        title: {
+                          display: true,
+                          text:
+                            telemetryChannel === "speed"
+                              ? "km/h"
+                              : telemetryChannel === "rpm"
+                              ? "RPM"
+                              : "%",
+                          color: "#71717a",
+                        },
+                      },
+                    },
+                  }}
+                />
+              </div>
             </div>
           </div>
         </section>

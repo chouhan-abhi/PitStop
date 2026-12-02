@@ -8,7 +8,6 @@ import App from "./App";
 import { runStorageMigration } from "./common/storage";
 import { queryClient } from "./common/utils/queryClient";
 
-import "leaflet/dist/leaflet.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./index.css";
 
